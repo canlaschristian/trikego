@@ -11,7 +11,7 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 | Entry | Title | Priority | Size | Needs | What can be shown afterwards | Status |
 |---|---|---|---|---|---|---|
 | [M0](#m0-decide-and-prepare) | Decide and prepare | P0 | M | the owner | - | Verified Complete |
-| [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Partially Complete |
+| [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Verified Complete |
 | [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Not Started |
 | [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Not Started |
 | [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Not Started |
@@ -83,7 +83,7 @@ P0 · M · needs the owner · **Verified Complete**
 
 ### M1 One command
 
-P0 · L · needs M0 (machine and repository only, no owner's answer) · **Partially Complete**: the open points need a run on GitHub
+P0 · L · needs M0 (machine and repository only, no owner's answer) · **Verified Complete**
 
 - **Objective:** A fresh clone starts with one command and shows a page that talks to server and database. CI proves it at every push.
 - **Scope:** In: four projects, client, image, compose file, CI, migration at start, health check. Not in: any ride feature, sign-in, browser tests.
@@ -98,13 +98,13 @@ P0 · L · needs M0 (machine and repository only, no owner's answer) · **Partia
 - **Deliverables:** running skeleton, CI with two jobs, README with a start section.
 - **Tests:** one test that reads the Domain project file; one container test; one component test; HTTP checks in job `stack`.
 - **Accepted when:**
-  - [ ] In job `stack` the README's command starts the app, and `/health` answers 200 at most 120 seconds after the images are built.
+  - [x] In job `stack` the README's command starts the app, and `/health` answers 200 at most 120 seconds after the images are built.
   - [x] After `docker compose stop db`, `/health` answers 503; after `docker compose start db` it answers 200 again without a restart of the app.
   - [x] A made-up page address returns the page with 200; `/api/unknown`, `/hubs/unknown` and `/missing.js` return 404.
   - [x] A second start on the same volume succeeds.
   - [x] Container test: on an empty database all migrations run, and two points about 3 km apart are within 3,100 m and not within 2,900 m (`ST_DWithin` on `geography`).
   - [x] Component test: the page shows the text from the API, and an error with "try again" when the call fails.
-  - [ ] CI turns red for each of these, tried once on a throwaway branch: a package in Domain, a model change without migration, a failing client test, a broken production build.
+  - [x] CI turns red for each of these, tried once on a throwaway branch: a package in Domain, a model change without migration, a failing client test, a broken production build.
   - [x] The app process in the container does not run as root, and `docker compose port app 8080` and `docker compose port db 5432` both print an address on 127.0.0.1.
 - **Done when:** both CI jobs are required for `main`.
 - **Risks:** Largest set-up entry, therefore the cut after task 3. Windows line endings or local build folders in the image: `.gitattributes` and `.dockerignore` from M0 prevent it.
