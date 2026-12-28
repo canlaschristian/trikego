@@ -3,8 +3,9 @@
  * A name says what something is for, not what it looks like.
  */
 @theme {
-  /* Switches off Tailwind's own colours. */
+  /* Switches off Tailwind's own colours and corners. */
   --color-*: initial;
+  --radius-*: initial;
 
   --color-page: #f2f4f3;
   --color-panel: #ffffff;
@@ -14,4 +15,6 @@
   --color-focus: #1c2321;
 
   --font-sans: system-ui, sans-serif;
+
+  --radius-box: 0.5rem;
 }
