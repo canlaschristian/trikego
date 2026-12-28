@@ -16,8 +16,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddErrorAnswers();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddScoped<GetAbout>();
+// The answer must be there after 5 seconds; one of them is for everything around the check.
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database", timeout: TimeSpan.FromSeconds(5));
+    .AddCheck("database", new DatabaseHealthCheck(connectionString), timeout: TimeSpan.FromSeconds(4));
 
 var app = builder.Build();
 

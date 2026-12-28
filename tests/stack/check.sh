@@ -26,9 +26,9 @@ give_up() { # reason
   exit 1
 }
 
-# The spec gives /health 5 seconds; one more is for the way there and back.
-status() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 6 "$app$1"; }
-code() { curl --silent --max-time 6 "$app$1" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p'; }
+# 5 seconds are the limit of the spec for /health. Everything else is faster anyway.
+status() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "$app$1"; }
+code() { curl --silent --max-time 5 "$app$1" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p'; }
 
 wait_for_health() { # seconds
   local end=$((SECONDS + $1))
