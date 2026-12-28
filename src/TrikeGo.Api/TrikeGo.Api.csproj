@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <!-- Only for the tool dotnet-ef, not part of the published app -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" Publish="false" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TrikeGo.Application\TrikeGo.Application.csproj" />
+    <ProjectReference Include="..\TrikeGo.Infrastructure\TrikeGo.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

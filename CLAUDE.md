@@ -16,12 +16,15 @@ Ride-hailing demo for tricycles. Portfolio project, invented data only.
 - Server: `dotnet watch --project src/TrikeGo.Api` (port 5080), only after `docker compose stop app`
 - Client: `npm start` in client (port 4200, passes /api and /hubs on)
 - Tests: `dotnet test`; `npm test` in client; `npx playwright test` in tests/e2e (needs the stack)
+- Checks of the whole stack: `bash tests/stack/check.sh` (starts over with an empty database)
 - Migration: `dotnet ef migrations add <Name> -p src/TrikeGo.Infrastructure -s src/TrikeGo.Api`
 - Start over: `docker compose down -v`, also after every branch switch
 
 ## Rules
+- Work on a branch: main takes only pull requests. Never change that rule on GitHub unasked.
 - A new rule, number, route or page goes into docs/spec.md first, then into a test, then into code.
-- Test names carry the rule number. Never change a test to make it pass; stop and ask.
+- Test names carry the rule number, or entry and point (M1-5) where no rule fits.
+  Never change a test to make it pass; stop and ask.
 - Domain references no package. Application references EF Core and NetTopologySuite, no provider.
 - Controllers are thin: read the request, call one handler, return the result.
 - Use DbContext directly. No generic repository, no mediator, no hand-made singleton.
@@ -41,4 +44,4 @@ Ride-hailing demo for tricycles. Portfolio project, invented data only.
 - The owner writes docs/adr. Never draft or edit a record there.
 
 ## Current entry
-M1 One command
+M2a Stops and map

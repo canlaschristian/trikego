@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Domain references nothing, not a single package. A test reads this file. -->
+
+</Project>

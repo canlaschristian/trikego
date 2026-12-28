@@ -2,7 +2,7 @@
 
 This is the only roadmap. Rules and numbers are in the [specification](spec.md), the technical design in the [implementation plan](implementation-plan.md), the way of working in [getting started](getting-started.md).
 
-**State on 2026-12-28: no code exists.** M0 waits for the owner. This plan replaces the eleven original milestones; where each of them went is in the [review of the original plan](audit/2026-12-27-original-plan-review.md). Codes such as S2, T15 or PLAN 209 point into the [audit](audit/2026-12-27-plan-audit.md), which is not in the public repository (Q11).
+How far the work is stands in the column "Status" below. This plan replaces the eleven original milestones; where each of them went is in the [review of the original plan](audit/2026-12-27-original-plan-review.md). Codes such as S2, T15 or PLAN 209 point into the [audit](audit/2026-12-27-plan-audit.md), which is not in the public repository (Q11).
 
 **M4d was added after the audit**, when the owner made page design a showpiece (Q10): [reasons, cost and alternatives](audit/2026-12-28-page-design.md). The audit therefore still counts 17 entries, 16 and 21 sessions, and four showpieces.
 
@@ -10,8 +10,8 @@ This is the only roadmap. Rules and numbers are in the [specification](spec.md),
 
 | Entry | Title | Priority | Size | Needs | What can be shown afterwards | Status |
 |---|---|---|---|---|---|---|
-| [M0](#m0-decide-and-prepare) | Decide and prepare | P0 | M | the owner | - | **Blocked** (waits for the owner) |
-| [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Not Started |
+| [M0](#m0-decide-and-prepare) | Decide and prepare | P0 | M | the owner | - | Verified Complete |
+| [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Verified Complete |
 | [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Not Started |
 | [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Not Started |
 | [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Not Started |
@@ -39,7 +39,7 @@ The entries follow one after the other: M0 > M1 > M2a > M2b > M3a > M3b > M4a > 
 
 ## Definition of Done for every entry
 
-1. Every point under "Accepted when" is proven by an automated test. Where it says "the owner", a note in the pull request is the proof.
+1. Every point under "Accepted when" is proven by an automated test. Where it says "the owner", a note in the pull request is the proof. Where it says "tried once", the red runs are, linked or quoted there.
 2. **Green** in CI means all of: server tests, client tests, production build, stack start from a fresh checkout, all browser tests so far.
 3. The tests were committed first and failed for the right reason. Nobody softened them later.
 4. The spec contains every new rule, number, route, field and page state. From M4d on each new or changed page state also has its case in the look test.
@@ -61,7 +61,7 @@ If the driver side (M7a, M7b) fails, v0.5 is still a complete passenger version 
 
 ### M0 Decide and prepare
 
-P0 · M · needs the owner · **Blocked**: only the owner can install Docker and create the repository
+P0 · M · needs the owner · **Verified Complete**
 
 - **Objective:** Everything the start needs from the owner is settled, and the repository is ready for the first line of code.
 - **Scope:** In: answers, approval of the spec, Docker, repository, set-up of the coding agent. Not in: application code, choice of stops (M2a).
@@ -73,17 +73,17 @@ P0 · M · needs the owner · **Blocked**: only the owner can install Docker and
 - **Deliverables:** approved spec, public repository with its first commit, agent files.
 - **Tests:** none in code; the points below are checked by hand and noted in the first pull request.
 - **Accepted when:**
-  - [ ] `docker run --rm hello-world` prints its greeting on the development machine.
-  - [ ] Q1, Q10, Q11 and Q12 have an answer, and the status line of the spec says "approved". The other answers are due with the entry named in their row.
-  - [ ] `git push --force` to `main` with the owner's own login is refused.
-  - [ ] The first commit shows the noreply address and contains licence, `.gitignore`, `.gitattributes`, `.dockerignore`, `CLAUDE.md` and `.claude/settings.json`, but nothing from `docs/audit` or `docs/archive` (Q11). "Keep my email addresses private" is ticked on GitHub.
-  - [ ] `/milestone-start M1` prints the acceptance points of M1 from this file.
+  - [x] `docker run --rm hello-world` prints its greeting on the development machine.
+  - [x] Q1, Q10, Q11 and Q12 have an answer, and the status line of the spec says "approved". The other answers are due with the entry named in their row.
+  - [x] `git push --force` to `main` with the owner's own login is refused.
+  - [x] The first commit shows the noreply address and contains licence, `.gitignore`, `.gitattributes`, `.dockerignore`, `CLAUDE.md` and `.claude/settings.json`, but nothing from `docs/audit` or `docs/archive` (Q11). "Keep my email addresses private" is ticked on GitHub.
+  - [x] `/milestone-start M1` prints the acceptance points of M1 from this file.
 - **Done when:** the points above hold. Points 1 to 3, 5 and 7 of the shared definition do not apply yet; the boxes of M0 are ticked in the pull request of M1.
 - **Risks:** Docker cannot be installed: container tests can run on GitHub's machines meanwhile, and prices and ride states need only the .NET SDK. The owner changes one of the four answers later: that costs what [section 9 of the report](audit/2026-12-27-plan-audit.md#9-unresolved-decisions) says.
 
 ### M1 One command
 
-P0 · L · needs M0 (machine and repository only, no owner's answer) · **Not Started**
+P0 · L · needs M0 (machine and repository only, no owner's answer) · **Verified Complete**
 
 - **Objective:** A fresh clone starts with one command and shows a page that talks to server and database. CI proves it at every push.
 - **Scope:** In: four projects, client, image, compose file, CI, migration at start, health check. Not in: any ride feature, sign-in, browser tests.
@@ -98,14 +98,14 @@ P0 · L · needs M0 (machine and repository only, no owner's answer) · **Not St
 - **Deliverables:** running skeleton, CI with two jobs, README with a start section.
 - **Tests:** one test that reads the Domain project file; one container test; one component test; HTTP checks in job `stack`.
 - **Accepted when:**
-  - [ ] In job `stack` the README's command starts the app, and `/health` answers 200 at most 120 seconds after the images are built.
-  - [ ] After `docker compose stop db`, `/health` answers 503; after `docker compose start db` it answers 200 again without a restart of the app.
-  - [ ] A made-up page address returns the page with 200; `/api/unknown`, `/hubs/unknown` and `/missing.js` return 404.
-  - [ ] A second start on the same volume succeeds.
-  - [ ] Container test: on an empty database all migrations run, and two points about 3 km apart are within 3,100 m and not within 2,900 m (`ST_DWithin` on `geography`).
-  - [ ] Component test: the page shows the text from the API, and an error with "try again" when the call fails.
-  - [ ] CI turns red for each of these, tried once on a throwaway branch: a package in Domain, a model change without migration, a failing client test, a broken production build.
-  - [ ] The app process in the container does not run as root, and `docker compose port app 8080` and `docker compose port db 5432` both print an address on 127.0.0.1.
+  - [x] In job `stack` the README's command starts the app, and `/health` answers 200 at most 120 seconds after the images are built.
+  - [x] After `docker compose stop db`, `/health` answers 503; after `docker compose start db` it answers 200 again without a restart of the app.
+  - [x] A made-up page address returns the page with 200; `/api/unknown`, `/hubs/unknown` and `/missing.js` return 404.
+  - [x] A second start on the same volume succeeds.
+  - [x] Container test: on an empty database all migrations run, and two points about 3 km apart are within 3,100 m and not within 2,900 m (`ST_DWithin` on `geography`).
+  - [x] Component test: the page shows the text from the API, and an error with "try again" when the call fails.
+  - [x] CI turns red for each of these, tried once on a throwaway branch: a package in Domain, a model change without migration, a failing client test, a broken production build.
+  - [x] The app process in the container does not run as root, and `docker compose port app 8080` and `docker compose port db 5432` both print an address on 127.0.0.1.
 - **Done when:** both CI jobs are required for `main`.
 - **Risks:** Largest set-up entry, therefore the cut after task 3. Windows line endings or local build folders in the image: `.gitattributes` and `.dockerignore` from M0 prevent it.
 
@@ -444,7 +444,7 @@ P1 · M · needs M8 and an outsider with Docker · **Not Started**
 - **Tests:** all suites on the tagged commit; if task 5 is built, one server test.
 - **Accepted when:**
   - [ ] A person who does not know the project completes one ride as passenger and one as driver on their own computer, with the README alone (fallback: see Risks). Result, duration and questions are written down without their name.
-  - [ ] The CI run of the tagged commit contains server tests, client tests, production build, the README's command and five browser tests.
+  - [ ] The CI run of the pull request contains server tests, client tests, production build, the README's command and five browser tests.
   - [ ] The README has every part of task 1, shows the GIF and links the video. Each showpiece links to code and test.
   - [ ] Five decision records exist. 1 to 4 name the rejected option and the test that proves the choice, 5 gives the reasons.
   - [ ] The owner explains each showpiece without notes.
