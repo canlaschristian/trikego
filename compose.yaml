@@ -1,0 +1,38 @@
+name: trikego
+
+services:
+  db:
+    image: postgis/postgis:17-3.7
+    # This image exists only for this platform. Computers with an ARM processor emulate it.
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: trikego
+      POSTGRES_USER: trikego
+      # A throwaway password: the data are invented, and only this computer reaches the database.
+      POSTGRES_PASSWORD: trikego-throwaway
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP, because during its first start the database already answers on its local socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "trikego", "-d", "trikego"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # The last setting keeps the driver from looking for Kerberos, which the image does not have.
+      # Without it the log starts with an error that is none.
+      ConnectionStrings__Database: Host=db;Database=trikego;Username=trikego;Password=trikego-throwaway;GSS Encryption Mode=Disable
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+
+volumes:
+  db-data:
