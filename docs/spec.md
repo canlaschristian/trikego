@@ -147,9 +147,9 @@ The access test reads this table. A route without a row turns it red, and so doe
 | Route | Who | Refusals besides 401, 403 and 404 | From |
 |---|---|---|---|
 | any page address, page files | public | | M1 |
-| `GET /health` | public | 503 without database | M1 |
-| `GET /api/about` (name, version) | public | | M1 |
-| unknown path under `/api` or `/hubs`, missing file | public | always 404, never the page | M1 |
+| `GET /health` (one word, no details) | public | 503 without database, after 5 seconds at the latest | M1 |
+| `GET /api/about` (`name`, `version`) | public | | M1 |
+| unknown path under `/api` or `/hubs`, missing file | public | always 404 `not-found`, never the page | M1 |
 | `GET /api/stops` | public | | M2a |
 | `GET /api/map/trikes` (all online trikes: fixed random id, type, point) | public | | M2a |
 | `POST /api/auth/login` | public | 401 wrong name or password | M3a |
@@ -169,13 +169,15 @@ The access test reads this table. A route without a row turns it red, and so doe
 | `POST /api/driver/test-request` (no body) | driver | 409 `driver-not-ready` unless online and free | M7b |
 | `GET /api/rides` (own finished rides) | passenger | | M9, optional; delete this row if it is not built |
 
+A path whose last part contains a dot counts as a file. An unexpected fault gets 500 `server-error`, without details. `/health` is made for programs, so its 503 is the one error that is no ProblemDetails (`ACCESS-2`). The version starts at 0.1.0.
+
 **The ride response** (`GET /api/rides/{id}`, also the answer to booking and to `/api/rides/current`): id; state; stops; wished vehicle type; number of people; trip in metres and its line; price parts, total, city time of booking (M4a). Time of each step; from Matched on name, body number, vehicle type and "simulated"; from then until the ride ends also the trike's point, in Matched and InProgress the seconds to arrival in the viewer's time until the trike is there (also before it sets off) and, while it drives, the line of its leg and whether that is still an earlier leg (M4b). Fee for cancelling now, afterwards the recorded fee and who ended the ride; why this driver was asked (approach, people first or not); skipped drivers with vehicle type, approach and reason, without name, body number or id (M6). Closing time from the moment the person's next step is possible (M8).
 
 **The driver's response** (`GET /api/driver/current`): offer or ride (with its id), otherwise waiting or offline (with the reason: signed off, missed request, abandoned ride); vehicle type, charge and the trike's point; for an offer the seconds left, both stops, approach and trip, people, price and the passenger's display name (M7a).
 
 ## 6. Pages
 
-Size and layout: `LOOK-1`. **Bold** marks what comes first in a state (`LOOK-2`): the heading in quotation marks, the large figure and the main button. Every page also has five shared states. Loading and error (a notice with "try again") keep the heading and the main button of the page. A page that has no heading yet, such as the ride page after a reload, says **"One moment"**, or **"That did not work"** with **try again** as its main button. The other three fill the panel: **"You are now signed in as ..."** with **a button for that person's page**; after an expired session **"Please sign in again"** with **sign in**, which leads back to the same page; and **"This ride was not found"** with **a button for the person's own page**. Somebody with an open ride who opens `/book` or, from M7b on, `/driver` is sent to that ride. Each milestone adds its own rows before its tests are written; the driver rows below are only the minimum.
+Size and layout: `LOOK-1`. **Bold** marks what comes first in a state (`LOOK-2`): the heading in quotation marks, the large figure and the main button. Every page also has five shared states. Loading and error (a notice with "try again") keep the heading and the main button of the page. A page that has no heading yet, such as the ride page after a reload, says **"One moment"**, or **"That did not work"** with **try again** as its main button. The other three fill the panel: **"You are now signed in as ..."** with **a button for that person's page**; after an expired session **"Please sign in again"** with **sign in**, which leads back to the same page; and **"This ride was not found"** with **a button for the person's own page**. Somebody with an open ride who opens `/book` or, from M7b on, `/driver` is sent to that ride. An address that belongs to no page shows the start page. Each milestone adds its own rows before its tests are written; the driver rows below are only the minimum.
 
 ```
 computer                                phone
@@ -196,6 +198,7 @@ From M4d on the look test reads this table as the access test reads section 5: a
 
 | Page and state | Shows | Buttons | From |
 |---|---|---|---|
+| Start `/`, until M2a replaces this row | **"TrikeGo is being built"**, one sentence that this is a demo with invented people; name and version of the app in small print, "One moment" while they load, "That did not work" if they do not come. No map yet | Try again, only after a failure | M1 |
 | Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (two marker shapes; trikes at one stop stand side by side), OpenStreetMap credit, "invented data, time-lapse x8" | **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees **a button for that page** and "sign out" | M2a |
 | Booking `/book` | **"Where to?"**, **total price**; two stop lists, before the map in keyboard order; the first click on the map sets the pickup and the second the drop-off; people; vehicle type with "any" preselected (M6); price parts; trip line. Refreshed every minute | **Book** (M4b) | M3b |
 | Ride `/ride/{id}`, Requested | **"Searching"** | Cancel (M6) | M4c |
