@@ -1,6 +1,6 @@
 # TrikeGo implementation plan
 
-**State on 2026-12-28: a plan, no code.** It replaces the original implementation plan, which is kept in [archive](archive/).
+How far the work is stands in the [milestones](milestones.md). This plan replaces the original implementation plan, which is kept in [archive](archive/).
 
 ## 1. Where things are written
 
