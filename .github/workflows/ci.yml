@@ -42,3 +42,14 @@ jobs:
       - name: Production build of the client
         run: npm run build
         working-directory: client
+
+  stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start with the README's command and check the whole stack
+        run: bash tests/stack/check.sh
+      - name: Logs of the containers
+        if: failure()
+        run: docker compose logs --timestamps
