@@ -20,8 +20,10 @@ Ride-hailing demo for tricycles. Portfolio project, invented data only.
 - Start over: `docker compose down -v`, also after every branch switch
 
 ## Rules
+- Work on a branch: main takes only pull requests. Never change that rule on GitHub unasked.
 - A new rule, number, route or page goes into docs/spec.md first, then into a test, then into code.
-- Test names carry the rule number. Never change a test to make it pass; stop and ask.
+- Test names carry the rule number, or entry and point (M1-5) where no rule fits.
+  Never change a test to make it pass; stop and ask.
 - Domain references no package. Application references EF Core and NetTopologySuite, no provider.
 - Controllers are thin: read the request, call one handler, return the result.
 - Use DbContext directly. No generic repository, no mediator, no hand-made singleton.

@@ -39,7 +39,7 @@ The entries follow one after the other: M0 > M1 > M2a > M2b > M3a > M3b > M4a > 
 
 ## Definition of Done for every entry
 
-1. Every point under "Accepted when" is proven by an automated test. Where it says "the owner", a note in the pull request is the proof.
+1. Every point under "Accepted when" is proven by an automated test. Where it says "the owner", a note in the pull request is the proof. Where it says "tried once", the red runs are, linked or quoted there.
 2. **Green** in CI means all of: server tests, client tests, production build, stack start from a fresh checkout, all browser tests so far.
 3. The tests were committed first and failed for the right reason. Nobody softened them later.
 4. The spec contains every new rule, number, route, field and page state. From M4d on each new or changed page state also has its case in the look test.
@@ -444,7 +444,7 @@ P1 · M · needs M8 and an outsider with Docker · **Not Started**
 - **Tests:** all suites on the tagged commit; if task 5 is built, one server test.
 - **Accepted when:**
   - [ ] A person who does not know the project completes one ride as passenger and one as driver on their own computer, with the README alone (fallback: see Risks). Result, duration and questions are written down without their name.
-  - [ ] The CI run of the tagged commit contains server tests, client tests, production build, the README's command and five browser tests.
+  - [ ] The CI run of the pull request contains server tests, client tests, production build, the README's command and five browser tests.
   - [ ] The README has every part of task 1, shows the GIF and links the video. Each showpiece links to code and test.
   - [ ] Five decision records exist. 1 to 4 name the rejected option and the test that proves the choice, 5 gives the reasons.
   - [ ] The owner explains each showpiece without notes.

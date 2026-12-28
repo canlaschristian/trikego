@@ -2,7 +2,7 @@
 
 **Status: approved by the owner on 2026-12-28.** What is built so far stands in the [milestones](milestones.md#overview).
 
-This file is the only place for rules. Tests carry the rule number in their name, for example `BATTERY-1`. A change in behaviour starts here, then in the tests, then in the code. Why the rules look like this: [decisions](audit/2026-12-27-decisions.md), for page design the [note of 2026-12-28](audit/2026-12-28-page-design.md). The folder `audit/` is not in the public repository (Q11), so links to it work only on the owner's computer.
+This file is the only place for rules. Tests carry the rule number in their name, for example `BATTERY-1`. Where no numbered rule covers an acceptance point, they carry the entry and the point instead, for example `M1-5`. A change in behaviour starts here, then in the tests, then in the code. Why the rules look like this: [decisions](audit/2026-12-27-decisions.md), for page design the [note of 2026-12-28](audit/2026-12-28-page-design.md). The folder `audit/` is not in the public repository (Q11), so links to it work only on the owner's computer.
 
 ## 1. Questions only the owner can answer
 
