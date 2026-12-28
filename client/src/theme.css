@@ -1,0 +1,17 @@
+/*
+ * The one place for colours, fonts, corners, shadows and durations (LOOK-3).
+ * A name says what something is for, not what it looks like.
+ */
+@theme {
+  /* Switches off Tailwind's own colours. */
+  --color-*: initial;
+
+  --color-page: #f2f4f3;
+  --color-panel: #ffffff;
+  --color-body: #1c2321;
+  --color-quiet: #55605c;
+  --color-line: #c9d1cd;
+  --color-focus: #1c2321;
+
+  --font-sans: system-ui, sans-serif;
+}
