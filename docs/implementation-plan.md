@@ -67,7 +67,7 @@ browser --HTTP, /hubs--> app (one process: API, client files, hub, background lo
 | `src/TrikeGo.Api` | Thin controllers, hub and notifier, background loop, start-up | all |
 | `client` | Angular app: the frame with the one map, pages, shared parts, `theme.css`, one typed file of example answers for the tests | |
 | `data` | Tariff, stops, routes and the fleet (type, seats, start stop, stationed or roaming, charge), with source and licence notice | |
-| `tests/TrikeGo.Domain.Tests`, `tests/TrikeGo.Integration.Tests`, `tests/e2e` | see section 8 | |
+| `tests/TrikeGo.Domain.Tests`, `tests/TrikeGo.Integration.Tests`, `tests/stack`, `tests/e2e` | see section 8 | |
 
 An interface exists only where something is really swapped or a reference would point the wrong way.
 
@@ -134,7 +134,7 @@ One service, one step a second, in this order: (1) close abandoned rides, (2) mo
 | Price panel, state to page, offer dialog, shared errors | Angular component tests | none | fake |
 | Whole journeys | Four Playwright tests against the running stack | the stack's | real, simulator on |
 | Look of every page state | One Playwright test with the pages of the running stack; it answers `/api` itself and refuses `/hubs` | none | times stand in the example answers |
-| Start from a fresh checkout | CI job `stack` with the README's command | empty volume | real |
+| Start from a fresh checkout | `tests/stack/check.sh` in CI job `stack`, with the README's command | empty volume | real |
 
 - **Forcing a race:** an EF Core save interceptor, only in the test project, holds the first two saves that contain an added or changed ride and releases them in a chosen order. If two saves are not held within 10 seconds, the test fails as "no race".
 - **Restart:** a second server object on the same database, not a container restart.

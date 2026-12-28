@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TrikeGo.Api/TrikeGo.Api.csproj" />
+    <Project Path="src/TrikeGo.Application/TrikeGo.Application.csproj" />
+    <Project Path="src/TrikeGo.Domain/TrikeGo.Domain.csproj" />
+    <Project Path="src/TrikeGo.Infrastructure/TrikeGo.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TrikeGo.Domain.Tests/TrikeGo.Domain.Tests.csproj" />
+    <Project Path="tests/TrikeGo.Integration.Tests/TrikeGo.Integration.Tests.csproj" />
+  </Folder>
+</Solution>

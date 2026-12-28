@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TrikeGo.Domain\TrikeGo.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -26,9 +26,9 @@ git init -b main
 git config user.name "<name that everybody may see>"
 git config user.email "<your GitHub noreply address>"
 dotnet new gitignore
-printf '\nnode_modules/\ndist/\n.env\n.env.*\nappsettings.Production.json\n.claude/settings.local.json\n.claude/worktrees/\ntests/e2e/test-results/\ntests/e2e/playwright-report/\n*.zip\ndocs/audit/\ndocs/archive/\n' >> .gitignore
+printf '\nnode_modules/\ndist/\n.angular/\n.env\n.env.*\nappsettings.Production.json\n.claude/settings.local.json\n.claude/worktrees/\ntests/e2e/test-results/\ntests/e2e/playwright-report/\n*.zip\ndocs/audit/\ndocs/archive/\n' >> .gitignore
 printf '* text=auto eol=lf\n' > .gitattributes
-printf '.git\n**/bin\n**/obj\n**/node_modules\n**/dist\n**/.env*\n**/appsettings.Production.json\n' > .dockerignore
+printf '.git\n**/bin\n**/obj\n**/node_modules\n**/dist\n**/.angular\n**/.env*\n**/appsettings.Production.json\n' > .dockerignore
 ```
 
 The noreply address is under GitHub, Settings, Emails. Tick "Keep my email addresses private" there, or every merge on GitHub can publish your real address, and that is hard to undo. Name and address are set for this folder only; set both again in any other clone before you commit there.
@@ -82,6 +82,7 @@ Ride-hailing demo for tricycles. Portfolio project, invented data only.
 - Server: `dotnet watch --project src/TrikeGo.Api` (port 5080), only after `docker compose stop app`
 - Client: `npm start` in client (port 4200, passes /api and /hubs on)
 - Tests: `dotnet test`; `npm test` in client; `npx playwright test` in tests/e2e (needs the stack)
+- Checks of the whole stack: `bash tests/stack/check.sh` (starts over with an empty database)
 - Migration: `dotnet ef migrations add <Name> -p src/TrikeGo.Infrastructure -s src/TrikeGo.Api`
 - Start over: `docker compose down -v`, also after every branch switch
 

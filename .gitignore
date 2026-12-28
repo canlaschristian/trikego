@@ -481,6 +481,7 @@ $RECYCLE.BIN/
 
 node_modules/
 dist/
+.angular/
 .env
 .env.*
 appsettings.Production.json

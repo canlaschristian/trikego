@@ -16,6 +16,7 @@ Ride-hailing demo for tricycles. Portfolio project, invented data only.
 - Server: `dotnet watch --project src/TrikeGo.Api` (port 5080), only after `docker compose stop app`
 - Client: `npm start` in client (port 4200, passes /api and /hubs on)
 - Tests: `dotnet test`; `npm test` in client; `npx playwright test` in tests/e2e (needs the stack)
+- Checks of the whole stack: `bash tests/stack/check.sh` (starts over with an empty database)
 - Migration: `dotnet ef migrations add <Name> -p src/TrikeGo.Infrastructure -s src/TrikeGo.Api`
 - Start over: `docker compose down -v`, also after every branch switch
 
