@@ -1,0 +1,91 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { App } from './app';
+
+describe('App', () => {
+  const north = { latitude: 16.05, longitude: 120.33 };
+  const east = { latitude: 16.04, longitude: 120.34 };
+  const stops = [
+    { id: 'north', name: 'North', point: north },
+    { id: 'east', name: 'East <b>side</b>', point: east },
+  ];
+  const trikes = [
+    { id: '1', type: 'regular', point: north },
+    { id: '2', type: 'e-trike', point: north },
+    { id: '3', type: 'regular', point: east },
+  ];
+
+  let fixture: ComponentFixture<App>;
+  let api: HttpTestingController;
+
+  const page = () => fixture.nativeElement as HTMLElement;
+  const map = () => page().querySelector('[role="region"][aria-label="Map"]');
+  const onTheMap = (name: string) =>
+    [...(map()?.querySelectorAll('[role="img"]') ?? [])].filter((image) => image.getAttribute('aria-label') === name);
+  const button = (name: string) => [...page().querySelectorAll('button')].find((b) => b.textContent.trim() === name);
+  const answer = (url: string, body: object | null) => {
+    const request = api.expectOne({ method: 'GET', url });
+    if (body) {
+      request.flush(body);
+    } else {
+      request.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    }
+  };
+
+  beforeEach(() => {
+    // The browser of these tests has no layout, so nothing ever changes its size.
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+    api = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    answer('/api/about', { name: 'TrikeGo', version: '0.1.0' });
+    answer('/api/stops', stops);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('M2a-5 keeps the map and shows an error with "Try again" when the trikes cannot be read', async () => {
+    answer('/api/map/trikes', null);
+    await fixture.whenStable();
+
+    expect(map()).not.toBeNull();
+    expect(onTheMap('North')).toHaveLength(1);
+    expect(page().querySelector('[role="alert"]')?.textContent).toContain('That did not work');
+    expect(button('Try again')).toBeDefined();
+  });
+
+  it('M2a-5 asks again only for the trikes and then shows them on the same map', async () => {
+    answer('/api/map/trikes', null);
+    await fixture.whenStable();
+    const before = map();
+
+    button('Try again')!.click();
+    fixture.detectChanges();
+    answer('/api/map/trikes', trikes);
+    api.verify();
+    await fixture.whenStable();
+
+    expect(map()).toBe(before);
+    expect(onTheMap('Regular trike')).toHaveLength(2);
+    expect(page().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('LOOK-7 shows stops and trikes as images with a name', async () => {
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    expect(onTheMap('North')).toHaveLength(1);
+    expect(onTheMap('Regular trike')).toHaveLength(2);
+    expect(onTheMap('E-trike')).toHaveLength(1);
+  });
+
+  it('LOOK-7 shows the name of a stop as text, never as HTML', async () => {
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    const [stop] = onTheMap('East <b>side</b>');
+
+    expect(stop?.textContent).toBe('East <b>side</b>');
+  });
+});

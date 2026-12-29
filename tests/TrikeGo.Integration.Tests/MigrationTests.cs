@@ -7,7 +7,7 @@ using Xunit;
 
 namespace TrikeGo.Integration.Tests;
 
-public sealed class MigrationTests(PostGisServer server) : IClassFixture<PostGisServer>
+public sealed class MigrationTests(PostGisServer server)
 {
     [Fact(DisplayName = "M1-5 All migrations run on an empty database")]
     public async Task All_migrations_run_on_an_empty_database()

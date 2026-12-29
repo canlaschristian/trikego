@@ -17,18 +17,20 @@ describe('Start page', () => {
     api = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StartPage);
     fixture.detectChanges();
+    api.expectOne('/api/stops').flush([]);
+    api.expectOne('/api/map/trikes').flush([]);
   });
 
   it('M1-6 shows the text from the API', async () => {
     aboutRequest().flush({ name: 'Name from the server', version: '9.8.7' });
     await fixture.whenStable();
 
-    expect(heading()).toBe('TrikeGo is being built');
+    expect(heading()).toBe('Book a tricycle in Dagupan');
     expect(page().textContent).toContain('Name from the server 9.8.7');
   });
 
   it('M1-6 says "One moment" until the text has come', async () => {
-    expect(heading()).toBe('TrikeGo is being built');
+    expect(heading()).toBe('Book a tricycle in Dagupan');
     expect(page().textContent).toContain('One moment');
 
     aboutRequest().flush({ name: 'Name from the server', version: '9.8.7' });
@@ -41,7 +43,7 @@ describe('Start page', () => {
     aboutRequest().flush(null, { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
 
-    expect(heading()).toBe('TrikeGo is being built');
+    expect(heading()).toBe('Book a tricycle in Dagupan');
     expect(page().textContent).toContain('That did not work');
     expect(button('Try again')).toBeDefined();
   });

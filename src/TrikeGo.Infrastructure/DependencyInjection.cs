@@ -9,4 +9,8 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString) =>
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite()));
+
+    /// <summary>The stops and the fleet, read from the files in this folder.</summary>
+    public static IServiceCollection AddCityData(this IServiceCollection services, string dataFolder) =>
+        services.AddScoped<FleetSeed>();
 }

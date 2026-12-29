@@ -1,0 +1,18 @@
+import { defineConfig } from '@playwright/test';
+
+// The stack must be running (docker compose up --build). Then, in this folder: npx playwright test
+export default defineConfig({
+  workers: 1,
+  retries: 0,
+  timeout: 20_000,
+  use: {
+    baseURL: `http://127.0.0.1:${process.env['APP_PORT'] ?? 8080}`,
+    // For a test that has failed: npx playwright show-trace <file>
+    trace: 'retain-on-failure',
+  },
+  // The two sizes of LOOK-1.
+  projects: [
+    { name: 'phone', use: { viewport: { width: 390, height: 664 } } },
+    { name: 'computer', use: { viewport: { width: 1280, height: 720 } } },
+  ],
+});
