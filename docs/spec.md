@@ -14,7 +14,7 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Q2 | Which city and tariff? | Dagupan, Ordinance 2355-2025, special hire | M2a | Default, chosen on 2026-12-29 |
 | Q3 | How is the extra kilometre charged? | PHP 10 per completed kilometre and ride, not per person | M3b | |
 | Q4 | Fixed stops or free pins? | Twelve named stops with stored routes | M2a | Default, chosen on 2026-12-29 |
-| Q5 | Who moves a signed-in driver's trike? | The server. No GPS | M2b | |
+| Q5 | Who moves a signed-in driver's trike? | The server. No GPS | M2b | Default, chosen on 2026-12-30 |
 | Q6 | Cookie or JWT for sign-in? | Cookie | M3a | |
 | Q7 | Can visitors register? | No. Seeded accounts with sign-in buttons | M3a | |
 | Q8 | Admin role and dashboard? | Not in v1.0 | M3a | |
