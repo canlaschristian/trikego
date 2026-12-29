@@ -11,9 +11,9 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Q | Question | Default used here | Needed for | Owner's answer |
 |---|---|---|---|---|
 | Q1 | What is the project for, and what should it show most? | Portfolio project that shows server and pages alike. Invented people, invented money | M0 | Default, chosen on 2026-12-28 |
-| Q2 | Which city and tariff? | Dagupan, Ordinance 2355-2025, special hire | M2a | |
+| Q2 | Which city and tariff? | Dagupan, Ordinance 2355-2025, special hire | M2a | Default, chosen on 2026-12-29 |
 | Q3 | How is the extra kilometre charged? | PHP 10 per completed kilometre and ride, not per person | M3b | |
-| Q4 | Fixed stops or free pins? | Twelve named stops with stored routes | M2a | |
+| Q4 | Fixed stops or free pins? | Twelve named stops with stored routes | M2a | Default, chosen on 2026-12-29 |
 | Q5 | Who moves a signed-in driver's trike? | The server. No GPS | M2b | |
 | Q6 | Cookie or JWT for sign-in? | Cookie | M3a | |
 | Q7 | Can visitors register? | No. Seeded accounts with sign-in buttons | M3a | |
@@ -34,15 +34,15 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Night rate | 10% more from 21:00 to before 05:00 city time | Tariff. There it is optional and at most 10%; the app always adds it |
 | City time zone | Asia/Manila, shown as "Dagupan time" | Q2 |
 | People per ride | 1 to 4 | Tariff |
-| Search radius | 3 km, straight line | Original plan. Checked in M2a, changed there if the stops need it |
+| Search radius | 3 km, straight line | Original plan. Checked with the stops: none is more than 1.6 km from a stationed regular trike |
 | Normal speed of a trike | 20 km/h | Assumption |
 | Demo speed | 8 times normal, about 44 m per second | Makes a ride last about two minutes instead of fifteen |
 | Time to answer an offer | 20 s | Original plan |
 | Simulated driver accepts after | 2 s | Assumption |
 | Simulated driver waits at the pickup | 10 s | Assumption, so that "arrived" can be seen |
 | Battery reserve | 2 km | Original plan |
-| Battery swap level | longest ordinary trip + 2 km | **Set in M2a** |
-| Seeded charge of each e-trike | above the swap level, below long trip + 2 km | **Set in M2a** |
+| Battery swap level | 10.1 km | Longest ordinary trip (8,013 m, CSI Bonuan to CSI City Mall Lucao) + 2 km, rounded up |
+| Seeded charge of each e-trike | 10.2 to 10.6 km, see section 8 | Above the swap level, below the 10.7 km that the shorter trip of the long pair needs (8,740 m + 2 km) |
 | Cancellation fee | PHP 20 | Invented (Q9) |
 | A ride nobody continues is closed after | 5 minutes | Assumption |
 | Background loop | one step per second | Assumption |
@@ -53,7 +53,7 @@ Demo speed changes driving only. Offers, closing times, the night rate and all c
 ## 3. Rules
 
 **Stops and routes**
-- `STOP-1` There are twelve named stops, at least 450 m apart. Two of them, the **long pair**, lie at opposite ends of the city, the other ten between them. One **short pair** with a route of 1 to 2 km is named for browser tests.
+- `STOP-1` There are twelve named stops, at least 450 m apart in a straight line. Two of them, the **long pair**, lie at opposite ends of the city, the other ten between them. One **short pair** with a route of 1 to 2 km is named for browser tests.
 - `STOP-2` The route between every ordered pair of stops (132) is stored with its line and its length in whole metres. From a stop to itself the distance is 0.
 - `STOP-3` A ride keeps the names and coordinates of its two stops, so later changes to the list do not touch it.
 
@@ -119,6 +119,7 @@ Demo speed changes driving only. Offers, closing times, the night rate and all c
 - `LOOK-4` Text has a contrast of at least 4.5:1, large text 3:1 (WCAG 2.2, level AA), and a solid background, also on the map. Every button and field is at least 44 x 44 px, the map's zoom buttons too, and shows a ring of at least 2 px when the keyboard reaches it. Excepted are links inside a sentence, the map credit, and the markers, because the lists do the same job. Nothing is said by colour alone.
 - `LOOK-5` The map shows what matters now. From Matched until the ride ends it shows only the trike of this ride, and on the driver's pages always only the driver's own; otherwise it shows all trikes. It never mixes the two, or one trike would be drawn twice. The map starts with the whole city, all twelve stops, in view, and returns to that when start, booking or `/driver` opens. When a page comes to Matched or DriverArrived, also by a reload, the map zooms to fit this trike, its line and the pickup; when it comes to InProgress, this trike, its line and the drop-off. Trike and stop then lie at least 24 px from the edge and clear of the zoom buttons, the credit and "invented data", and the map zooms no closer than step 16, where a phone shows about 900 m. Apart from that only the visitor moves the map.
 - `LOOK-6` Only three things move by themselves: trikes glide from one point to the next, the map takes a new view (`LOOK-5`), and the panel fades to a new state. The last two take at most 300 ms and never delay a button. If the visitor's system asks for less motion, nothing glides, slides or fades: trikes jump to their next point, and the map jumps to its new view.
+- `LOOK-7` On the map a stop is a dot with its name, and a trike has one of two shapes, one for regular trikes and one for e-trikes. Trikes at a stop stand side by side above it. A name appears only where it covers no other name, no stop, not the place right above a stop, where trikes stand, and none of the map's own signs (zoom buttons, credit, "invented data"); otherwise the stop is only a dot. Trikes are drawn over names. For screen readers every marker is an image with a name: the name of the stop, "Regular trike" or "E-trike".
 
 ## 4. Ride states
 
@@ -150,8 +151,8 @@ The access test reads this table. A route without a row turns it red, and so doe
 | `GET /health` (one word, no details) | public | 503 without database, after 5 seconds at the latest | M1 |
 | `GET /api/about` (`name`, `version`) | public | | M1 |
 | unknown path under `/api` or `/hubs`, missing file | public | always 404 `not-found`, never the page | M1 |
-| `GET /api/stops` | public | | M2a |
-| `GET /api/map/trikes` (all online trikes: fixed random id, type, point) | public | | M2a |
+| `GET /api/stops` (of every stop `id`, `name`, `point`) | public | | M2a |
+| `GET /api/map/trikes` (of every online trike `id`, `type`, `point`) | public | | M2a |
 | `POST /api/auth/login` | public | 401 wrong name or password | M3a |
 | `GET /api/auth/me` | public | 204 when nobody is signed in | M3a |
 | `POST /api/auth/logout` | signed in | | M3a |
@@ -170,6 +171,8 @@ The access test reads this table. A route without a row turns it red, and so doe
 | `GET /api/rides` (own finished rides) | passenger | | M9, optional; delete this row if it is not built |
 
 A path whose last part contains a dot counts as a file. An unexpected fault gets 500 `server-error`, without details. `/health` is made for programs, so its 503 is the one error that is no ProblemDetails (`ACCESS-2`). The version starts at 0.1.0.
+
+**Stops and trikes** (`GET /api/stops`, `GET /api/map/trikes`): a `point` is `latitude` and `longitude` in degrees. `type` is `regular` or `e-trike`. The `id` of a trike on the map is drawn at random when the trike is created and then never changes. Neither the answer nor its order says anything about driver, body number or charge.
 
 **The ride response** (`GET /api/rides/{id}`, also the answer to booking and to `/api/rides/current`): id; state; stops; wished vehicle type; number of people; trip in metres and its line; price parts, total, city time of booking (M4a). Time of each step; from Matched on name, body number, vehicle type and "simulated"; from then until the ride ends also the trike's point, in Matched and InProgress the seconds to arrival in the viewer's time until the trike is there (also before it sets off) and, while it drives, the line of its leg and whether that is still an earlier leg (M4b). Fee for cancelling now, afterwards the recorded fee and who ended the ride; why this driver was asked (approach, people first or not); skipped drivers with vehicle type, approach and reason, without name, body number or id (M6). Closing time from the moment the person's next step is possible (M8).
 
@@ -198,8 +201,7 @@ From M4d on the look test reads this table as the access test reads section 5: a
 
 | Page and state | Shows | Buttons | From |
 |---|---|---|---|
-| Start `/`, until M2a replaces this row | **"TrikeGo is being built"**, one sentence that this is a demo with invented people; name and version of the app in small print, "One moment" while they load, "That did not work" if they do not come. No map yet | Try again, only after a failure | M1 |
-| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (two marker shapes; trikes at one stop stand side by side), OpenStreetMap credit, "invented data, time-lapse x8" | **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees **a button for that page** and "sign out" | M2a |
+| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (`LOOK-7`), OpenStreetMap credit, "invented data", from M2b on "invented data, time-lapse x8". "One moment" in small print while something is still loading. If stops, trikes or version do not come, one notice says "That did not work", and the map stays | Try again, only after a failure; it asks again only for what is missing. **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees **a button for that page** and "sign out" | M2a |
 | Booking `/book` | **"Where to?"**, **total price**; two stop lists, before the map in keyboard order; the first click on the map sets the pickup and the second the drop-off; people; vehicle type with "any" preselected (M6); price parts; trip line. Refreshed every minute | **Book** (M4b) | M3b |
 | Ride `/ride/{id}`, Requested | **"Searching"** | Cancel (M6) | M4c |
 | Matched | **"Your trike is on its way"**, **time to arrival**; driver card, own trike on the map; "finishing a trip nearby first" if so | Cancel (M6) | M4c |
@@ -260,11 +262,44 @@ If Q3 is answered "per person", `FARE-1` and its row in section 2 charge PHP 10 
 
 ## 8. Demo data
 
+- Stops, routes and fleet stand in the folder `data`. Each file names its date, its source and its licence. The tables below name the same stops and trikes.
 - Simulated drivers: ten, as in `MOVE-3`. Regular trikes have four seats, e-trikes four, one roaming e-trike three.
+- The two trikes for people belong to the fleet from the first start on. They stand offline at the central stop until `driver1` or `driver2` goes online.
 - For people: `passenger1` to `passenger3`, `driver1` (regular), `driver2` (e-trike). Passwords are published in the README. Fixed ids. Created only when the setting `Demo__SeedAccounts` is on. Like `Demo__PeopleFirst` it is on in the compose file and in the launch profile that `dotnet watch` uses, and off by default.
 - Simulated drivers, and the invented passenger of each driver account, have no password.
 - All names, body numbers and charges are invented, and the README says so. Whether e-trikes run in Dagupan was not checked.
 - The stored routes and the road points of the stops come from OpenStreetMap and stay under its licence, ODbL 1.0, not under MIT (Q11). Their files and the README say so and link to that licence.
+- The routes are car routes. About two thirds of their length lies on numbered national roads, where real tricycles are reportedly not allowed. The demo ignores that, and the README says so.
+
+| Stop | Role |
+|---|---|
+| Tondaligan Beach | north end of the long pair, battery stop |
+| MacArthur Park | |
+| CSI Bonuan | |
+| Decena General Hospital | |
+| Region 1 Medical Center | |
+| Victory Liner Terminal | central stop, start of the short pair |
+| PIMSAT University | |
+| City Mall Mayombo | |
+| Caranglaan Church | |
+| University of Luzon | end of the short pair, 1.1 km from its start |
+| Magsaysay Fish Market | |
+| CSI City Mall Lucao | south end of the long pair |
+
+| Body number | Type | Seats | First stop | Task | Charge |
+|---|---|---|---|---|---|
+| 101 | regular | 4 | Tondaligan Beach | stationed | |
+| 102 | e-trike | 4 | Tondaligan Beach | stationed | 10.4 km |
+| 103 | regular | 4 | CSI City Mall Lucao | stationed | |
+| 104 | regular | 4 | Victory Liner Terminal | stationed | |
+| 105 | regular | 4 | MacArthur Park | roaming, never waits | |
+| 106 | regular | 4 | PIMSAT University | roaming, waits 20 s | |
+| 107 | regular | 4 | Magsaysay Fish Market | roaming, waits 20 s | |
+| 108 | e-trike | 4 | Decena General Hospital | roaming, never waits | 10.2 km |
+| 109 | e-trike | 3 | Region 1 Medical Center | roaming, never waits | 10.6 km |
+| 110 | e-trike | 4 | Caranglaan Church | roaming, waits 20 s | 10.3 km |
+| 111 | regular | 4 | Victory Liner Terminal | offline, for `driver1` | |
+| 112 | e-trike | 4 | Victory Liner Terminal | offline, for `driver2` | 10.5 km |
 
 **What M2a must prove about the data:** every stop has a stationed regular trike within the radius and at least one trike outside it. The two trips of the long pair need more than any e-trike holds; all other 130 trips can be done from the swap level. Every seeded charge lies above the swap level. The short pair starts outside the radius of the battery stop. At the battery stop the regular trike has the lower body number, so "any" takes it and the e-trike stays.
 
