@@ -12,7 +12,7 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 |---|---|---|---|---|---|---|
 | [M0](#m0-decide-and-prepare) | Decide and prepare | P0 | M | the owner | - | Verified Complete |
 | [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Verified Complete |
-| [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Partially Complete |
+| [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Verified Complete |
 | [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Not Started |
 | [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Not Started |
 | [M3b](#m3b-see-a-price) | See a price | P0 | M | M3a, Q3, approved examples | Price for any trip | Not Started |
@@ -111,7 +111,7 @@ P0 · L · needs M0 (machine and repository only, no owner's answer) · **Verifi
 
 ### M2a Stops and map
 
-P0 · L · needs M1, Q2, Q4 · **Partially Complete**: the owner's note and the first run on GitHub are missing
+P0 · L · needs M1, Q2, Q4 · **Verified Complete**
 
 - **Objective:** The start page shows a real city with twelve stops and the parked trikes. All data that price, battery and search rest on are chosen and checked.
 - **Scope:** In: stops, stored routes, vehicles, the frame of all pages, map, first browser test. Not in: movement (M2b), accounts (M3a), the finished look (M4d).
@@ -130,7 +130,7 @@ P0 · L · needs M1, Q2, Q4 · **Partially Complete**: the owner's note and the 
   - [x] Browser test at both sizes of `LOOK-1`, not signed in, with blank tiles: panel and map stand as the rule says; twelve stops, ten trikes in two marker shapes (the two stationed at the battery stop side by side), the OpenStreetMap credit and the "invented data" label are visible.
   - [x] The seed run again after position, charge and online state of a trike have changed leaves twelve trikes and changes none of them.
   - [x] Component test: when the trikes cannot be read, the map stays and an error with "try again" appears.
-  - [ ] The owner has looked at every stop and both long routes on the map and says so in the pull request.
+  - [x] The owner has looked at every stop and both long routes on the map and says so in the pull request.
 - **Done when:** no number in the spec is marked "set in M2a" any more.
 - **Risks:** Routes come from a car profile and may use roads closed to tricycles (S2, D12); only local knowledge finds that. The public tile server may refuse service (S6); the map must stay readable without it.
 
