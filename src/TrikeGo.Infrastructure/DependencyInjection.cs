@@ -11,6 +11,8 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite()));
 
     /// <summary>The stops and the fleet, read from the files in this folder.</summary>
-    public static IServiceCollection AddCityData(this IServiceCollection services, string dataFolder) =>
-        services.AddScoped<FleetSeed>();
+    public static IServiceCollection AddCityData(this IServiceCollection services, string dataFolder) => services
+        .AddSingleton(new CityFiles(dataFolder))
+        .AddSingleton(provider => provider.GetRequiredService<CityFiles>().ReadCity())
+        .AddScoped<FleetSeed>();
 }

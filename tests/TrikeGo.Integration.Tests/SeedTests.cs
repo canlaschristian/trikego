@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NetTopologySuite.Geometries;
@@ -11,13 +12,15 @@ namespace TrikeGo.Integration.Tests;
 /// <summary>The one test class of the server that reads the real folder data.</summary>
 public sealed class SeedTests(PostGisServer database) : IAsyncLifetime
 {
+    private static readonly string DataFolder = Path.Combine(AppContext.BaseDirectory, "data");
+
     private ServiceProvider _services = null!;
 
     public async ValueTask InitializeAsync()
     {
         _services = new ServiceCollection()
             .AddInfrastructure(await database.CreateEmptyDatabaseAsync())
-            .AddCityData(Path.Combine(AppContext.BaseDirectory, "data"))
+            .AddCityData(DataFolder)
             .BuildServiceProvider();
         await InDatabaseAsync(db => db.Database.MigrateAsync(TestContext.Current.CancellationToken));
     }
@@ -34,6 +37,30 @@ public sealed class SeedTests(PostGisServer database) : IAsyncLifetime
         Assert.Equal(10, trikes.Count(trike => trike.Simulated));
         Assert.All(trikes, trike => Assert.Equal(trike.Simulated, trike.Online));
         Assert.Equal(12, trikes.Select(trike => trike.MapId).Distinct().Count());
+    }
+
+    [Fact(DisplayName = "M2a-4, MOVE-3 Each trike has the driver, type, seats, charge, task and place that the files name")]
+    public async Task The_seed_stores_what_the_files_say()
+    {
+        var places = ReadFile("stops").ToDictionary(stop => (string)stop["id"]!, stop => ((double)stop["longitude"]!, (double)stop["latitude"]!));
+
+        await SeedAsync();
+
+        Assert.Equal(
+            ReadFile("fleet", "trikes").Select(trike => (
+                (int)trike["bodyNumber"]!,
+                (string)trike["driver"]!,
+                (string)trike["type"]! == "e-trike" ? "ETrike" : "Regular",
+                (int)trike["seats"]!,
+                Charge: (int?)trike["chargeMetres"],
+                Seeded: (int?)trike["chargeMetres"],
+                Home: (bool)trike["stationed"]! ? (string)trike["start"]! : null,
+                Wait: (int?)trike["waitSeconds"],
+                Place: places[(string)trike["start"]!])),
+            (await ReadTrikesAsync()).Select(trike => (
+                trike.BodyNumber, trike.Name, trike.Type, trike.Seats,
+                trike.ChargeMetres, trike.SeededChargeMetres, trike.HomeStopId, trike.WaitSeconds,
+                (trike.Longitude, trike.Latitude))));
     }
 
     [Fact(DisplayName = "M2a-4 The seed run again leaves twelve trikes and changes none of them")]
@@ -60,6 +87,9 @@ public sealed class SeedTests(PostGisServer database) : IAsyncLifetime
         Assert.Equal(12, before.Count);
         Assert.Equal(before, await ReadTrikesAsync());
     }
+
+    private static IEnumerable<JsonNode> ReadFile(string file, string? list = null) =>
+        JsonNode.Parse(File.ReadAllText(Path.Combine(DataFolder, $"{file}.json")))![list ?? file]!.AsArray().Select(entry => entry!);
 
     private async Task SeedAsync()
     {

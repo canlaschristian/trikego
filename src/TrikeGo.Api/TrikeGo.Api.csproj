@@ -7,6 +7,11 @@
     <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
 
+  <!-- Stops and fleet travel with the app -->
+  <ItemGroup>
+    <Content Include="..\..\data\*.json" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\TrikeGo.Application\TrikeGo.Application.csproj" />
     <ProjectReference Include="..\TrikeGo.Infrastructure\TrikeGo.Infrastructure.csproj" />
