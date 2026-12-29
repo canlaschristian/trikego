@@ -22,6 +22,8 @@ Ride-hailing demo for tricycles. Portfolio project, invented data only.
 
 ## Rules
 - Work on a branch: main takes only pull requests. Never change that rule on GitHub unasked.
+- The owner allows all pull requests and all merges into main: commit, push the branch, open and
+  merge without asking again. Continue every new entry in a new chat.
 - A new rule, number, route or page goes into docs/spec.md first, then into a test, then into code.
 - Test names carry the rule number, or entry and point (M1-5) where no rule fits.
   Never change a test to make it pass; stop and ask.
