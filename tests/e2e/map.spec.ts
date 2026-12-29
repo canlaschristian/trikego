@@ -133,6 +133,8 @@ test('M2a-3, LOOK-7 the two trikes at the battery stop stand side by side above 
 
 test('M2a-3, LOOK-1 nothing covers the OpenStreetMap credit and "invented data"', async ({ page }) => {
   await expect(onTheMap(page, 'E-trike')).toHaveCount(4);
+  // Pictures and markers of the map let clicks through, so without this the browser would not name them below.
+  await page.addStyleTag({ content: '* { pointer-events: auto !important; }' });
 
   for (const sign of [credit(page), label(page)]) {
     await expect(sign).toBeVisible();
