@@ -1,21 +1,24 @@
-<main class="flex min-h-dvh flex-col gap-4 bg-panel p-6 md:mx-auto md:w-100">
-  <h1 class="text-2xl font-semibold">TrikeGo is being built</h1>
-  <p>This is a demo of a ride-hailing app for tricycles, with invented people.</p>
+<h1 class="text-2xl font-semibold">Book a tricycle in Dagupan</h1>
+<p>This is a demo of a ride-hailing app for tricycles, with invented people.</p>
 
+<p class="flex gap-2 text-sm text-quiet">
   @if (about.hasValue()) {
-    <p class="text-sm text-quiet">{{ about.value().name }} {{ about.value().version }}</p>
-  } @else if (about.error()) {
-    <div role="alert" class="flex flex-col items-start gap-3 rounded-box border border-line p-4">
-      <p>That did not work</p>
-      <button
-        type="button"
-        class="min-h-11 rounded-box border border-line px-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-        (click)="about.reload()"
-      >
-        Try again
-      </button>
-    </div>
-  } @else {
-    <p class="text-sm text-quiet">One moment</p>
+    <span>{{ about.value().name }} {{ about.value().version }}</span>
   }
-</main>
+  @if (loading()) {
+    <span>One moment</span>
+  }
+</p>
+
+@if (failed()) {
+  <div role="alert" class="flex flex-col items-start gap-3 rounded-box border border-line p-4">
+    <p>That did not work</p>
+    <button
+      type="button"
+      class="min-h-11 rounded-box border border-line px-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+      (click)="tryAgain()"
+    >
+      Try again
+    </button>
+  </div>
+}

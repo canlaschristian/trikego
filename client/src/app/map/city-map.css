@@ -1,0 +1,56 @@
+/*
+ * Leaflet's own buttons and credit in the look of the app. leaflet.css is loaded into a layer
+ * (styles.css), so these rules win without being longer than its own.
+ */
+.leaflet-bar {
+  border: 0;
+}
+
+.leaflet-bar a {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-box);
+  background: var(--color-panel);
+  color: var(--color-body);
+  font-family: inherit;
+}
+
+/* The map cannot zoom any further. */
+.leaflet-bar a.leaflet-disabled {
+  background: var(--color-page);
+  color: var(--color-quiet);
+}
+
+.leaflet-control-attribution {
+  padding: 0.25rem 0.5rem;
+  background: var(--color-panel);
+  line-height: inherit;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-body);
+  text-decoration: underline;
+}
+
+.leaflet-bar a:focus-visible,
+.leaflet-container:focus-visible::after {
+  outline: 2px solid var(--color-focus);
+}
+
+/* The ring of the map itself lies inside, above the tiles. Outside, the window would cut it off. */
+.leaflet-container:focus-visible {
+  outline: none;
+}
+
+.leaflet-container:focus-visible::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  outline-offset: -2px;
+  content: '';
+  pointer-events: none;
+}

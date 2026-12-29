@@ -1,0 +1,7 @@
+<!-- One panel and one map (LOOK-1). The panel comes first in the source, so on the phone the column runs upwards. -->
+<div class="flex h-dvh flex-col-reverse md:flex-row">
+  <main class="max-h-2/3 overflow-y-auto bg-panel md:max-h-none md:w-100 md:shrink-0">
+    <app-start-page />
+  </main>
+  <app-city-map class="min-h-1/3 flex-1" [stops]="stops()" [trikes]="trikes()" />
+</div>

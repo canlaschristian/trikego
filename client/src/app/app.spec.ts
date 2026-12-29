@@ -32,18 +32,28 @@ describe('App', () => {
     }
   };
 
-  beforeEach(() => {
-    // The browser of these tests has no layout, so nothing ever changes its size.
-    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  const open = () => {
     TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     answer('/api/about', { name: 'TrikeGo', version: '0.1.0' });
+  };
+
+  beforeEach(() => {
+    // The browser of these tests has no layout, so nothing ever changes its size.
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    vi.spyOn(console, 'error');
+    open();
     answer('/api/stops', stops);
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    // Angular only logs an error that happens while the map is drawn.
+    expect(console.error).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('M2a-5 keeps the map and shows an error with "Try again" when the trikes cannot be read', async () => {
     answer('/api/map/trikes', null);
@@ -67,6 +77,25 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(map()).toBe(before);
+    expect(onTheMap('Regular trike')).toHaveLength(2);
+    expect(page().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('M2a-5 keeps the map when the stops cannot be read, and shows everything after "Try again"', async () => {
+    TestBed.resetTestingModule();
+    open();
+    answer('/api/stops', null);
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+    expect(map()).not.toBeNull();
+
+    button('Try again')!.click();
+    fixture.detectChanges();
+    answer('/api/stops', stops);
+    api.verify();
+    await fixture.whenStable();
+
+    expect(onTheMap('North')).toHaveLength(1);
     expect(onTheMap('Regular trike')).toHaveLength(2);
     expect(page().querySelector('[role="alert"]')).toBeNull();
   });

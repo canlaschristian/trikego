@@ -10,7 +10,7 @@ const BATTERY_STOP = 'Tondaligan Beach';
 
 // The rules of the public tile server forbid programs to load its pictures. This one is empty.
 const BLANK_TILE = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==', 'base64');
 
 const panel = (page: Page) => page.getByRole('main');
 const map = (page: Page) => page.getByRole('region', { name: 'Map' });
@@ -27,12 +27,19 @@ const box = async (locator: Locator): Promise<Box> => {
 const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const inside = (a: Box, b: Box) => a.left >= b.left && a.top >= b.top && a.right <= b.right && a.bottom <= b.bottom;
 
+let faults: string[];
+
 test.beforeEach(async ({ page }) => {
+  faults = [];
+  page.on('pageerror', (error) => faults.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && faults.push(message.text()));
   await page.route('https://tile.openstreetmap.org/**', (route) =>
     route.fulfill({ contentType: 'image/png', body: BLANK_TILE }));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Book a tricycle in Dagupan');
 });
+
+test.afterEach(() => expect(faults, 'errors in the console of the browser').toEqual([]));
 
 test('M2a-3, LOOK-1 panel and map share the window and never overlap', async ({ page }, { project }) => {
   await expect(onTheMap(page, 'E-trike')).toHaveCount(4);
@@ -107,8 +114,8 @@ test('M2a-3, LOOK-1 nothing covers the OpenStreetMap credit and "invented data"'
   await expect(credit(page)).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 });
 
-test('LOOK-7 the names on the map cover neither each other nor a stop', async ({ page }) => {
-  await expect(onTheMap(page, 'E-trike')).toHaveCount(4);
+/** The visible names lie on the map and cover neither each other nor a stop. Returns how many there are. */
+async function checkNames(page: Page): Promise<number> {
   const mapBox = await box(map(page));
   const stops = await Promise.all(STOPS.map((name) => box(onTheMap(page, name))));
   const names: Box[] = [];
@@ -119,18 +126,61 @@ test('LOOK-7 the names on the map cover neither each other nor a stop', async ({
     }
   }
 
-  expect(names.length).toBeGreaterThanOrEqual(4);
   for (const name of names) {
     expect(inside(name, mapBox)).toBe(true);
     expect([...names, ...stops].filter((other) => other !== name && overlap(name, other))).toEqual([]);
   }
+  return names.length;
+}
+
+test('LOOK-7 the names on the map cover neither each other nor a stop', async ({ page }) => {
+  await expect(onTheMap(page, 'E-trike')).toHaveCount(4);
+
+  expect(await checkNames(page)).toBeGreaterThanOrEqual(4);
 });
 
-test('LOOK-4 the zoom buttons are at least 44 x 44 px', async ({ page }) => {
-  for (const button of ['Zoom in', 'Zoom out']) {
-    const { left, top, right, bottom } = await box(map(page).getByRole('button', { name: button }));
+test('LOOK-5 the whole city stays in view until the visitor moves the map', async ({ page }) => {
+  await expect(onTheMap(page, 'E-trike')).toHaveCount(4);
+  const stopsInView = async () => {
+    const mapBox = await box(map(page));
+    return (await Promise.all(STOPS.map((name) => box(onTheMap(page, name))))).filter((stop) => inside(stop, mapBox)).length;
+  };
+  // Seen from the middle of the map, a stop keeps its place when only the window changes.
+  const fromTheMiddle = async () => {
+    const [stop, whole] = [await box(onTheMap(page, 'Victory Liner Terminal')), await box(map(page))];
+    return { x: (stop.left + stop.right - whole.left - whole.right) / 2, y: (stop.top + stop.bottom - whole.top - whole.bottom) / 2 };
+  };
+  const awayFrom = async (place: { x: number; y: number }) => {
+    const { x, y } = await fromTheMiddle();
+    return Math.hypot(x - place.x, y - place.y);
+  };
 
+  await page.setViewportSize({ width: 600, height: 500 });
+  await expect.poll(stopsInView).toBe(12);
+
+  const { x, y } = await fromTheMiddle();
+  const zoomedIn = { x: 2 * x, y: 2 * y };
+  await map(page).getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(() => awayFrom(zoomedIn)).toBeLessThan(3);
+  await checkNames(page);
+
+  await page.setViewportSize({ width: 640, height: 600 });
+  await expect.poll(() => awayFrom(zoomedIn)).toBeLessThan(3);
+  expect(await stopsInView()).toBeLessThan(12);
+});
+
+test('LOOK-4 the zoom buttons are at least 44 x 44 px and show a ring when the keyboard reaches them', async ({ page }) => {
+  await map(page).focus();
+  for (const name of ['Zoom in', 'Zoom out']) {
+    const button = map(page).getByRole('button', { name });
+    const { left, top, right, bottom } = await box(button);
     expect(right - left).toBeGreaterThanOrEqual(44);
     expect(bottom - top).toBeGreaterThanOrEqual(44);
+
+    await page.keyboard.press('Tab');
+
+    await expect(button).toBeFocused();
+    await expect(button).toHaveCSS('outline-style', 'solid');
+    expect(parseFloat(await button.evaluate((element) => getComputedStyle(element).outlineWidth))).toBeGreaterThanOrEqual(2);
   }
 });
