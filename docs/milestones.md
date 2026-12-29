@@ -289,7 +289,7 @@ P1 · L · needs M4c; second half: Q14 · **Not Started**
 - **Tasks:**
   1. **Look test** (browser test 5) with its counter-test, first red on the pages of M4c. So far it was tried only on plain HTML, so begin with one page state. One new package, only for tests: `@axe-core/playwright`, the accessibility scan. It finds, for example, pale text and buttons without a name.
   2. **Shared parts:** button, field and choice row, notice with one button, list of steps, price parts.
-  3. **Pages:** start, booking and ride page in all states, and the shared states, built from these parts (`LOOK-1` to `LOOK-4`). The map shows names of stops only where there is room, because the scan cannot judge names that overlap.
+  3. **Pages:** start, booking and ride page in all states, and the shared states, built from these parts (`LOOK-1` to `LOOK-4`). Names of stops already appear only where there is room (`LOOK-7`, built in M2a), because the scan cannot judge names that overlap.
   4. **Three drafts** of the look, each only another `theme.css` (the two not in use stay outside `client/src`), shown to the owner on the real pages with the real map at both sizes; the device view of the browser (F12) shows the phone size. *(Cut here if one session is not enough. The first draft stays in use until the owner has picked one.)*
   5. **The picked look** (Q14) and one list of at most ten corrections by the owner; the other drafts are deleted.
   6. **Map:** views as in `LOOK-5`; own trike larger and with a ring; light edge around lines and markers; paler tiles.
