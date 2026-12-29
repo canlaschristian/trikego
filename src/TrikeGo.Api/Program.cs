@@ -1,31 +1,42 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using TrikeGo.Api;
 using TrikeGo.Api.Health;
 using TrikeGo.Application.About;
+using TrikeGo.Application.Map;
+using TrikeGo.Application.Stops;
 using TrikeGo.Infrastructure;
 using TrikeGo.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("The setting ConnectionStrings:Database is missing.");
+var dataFolder = builder.Configuration["DataFolder"] ?? Path.Combine(AppContext.BaseDirectory, "data");
 
 builder.Services.AddSerilog(logger => logger.ReadFrom.Configuration(builder.Configuration));
-builder.Services.AddControllers();
+// Fixed words travel as in the spec, for example "e-trike".
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower)));
 builder.Services.AddOpenApi();
 builder.Services.AddErrorAnswers();
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddCityData(dataFolder);
 builder.Services.AddScoped<GetAbout>();
+builder.Services.AddScoped<GetStops>();
+builder.Services.AddScoped<GetTrikes>();
 // The answer must be there after 5 seconds; one of them is for everything around the check.
 builder.Services.AddHealthChecks()
     .AddCheck("database", new DatabaseHealthCheck(connectionString), timeout: TimeSpan.FromSeconds(4));
 
 var app = builder.Build();
 
-// The database is brought up to date before the first request is answered.
+// The database is brought up to date and has its trikes before the first request is answered.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<FleetSeed>().RunAsync();
 }
 
 // The order matters: page files come before the routes (docs/implementation-plan.md, section 7).

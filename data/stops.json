@@ -1,0 +1,19 @@
+{
+  "source": "Positions from OpenStreetMap, by the OSRM server https://router.project-osrm.org (car profile). Each is the road point that the server returned for the stop.",
+  "date": "2026-12-29",
+  "licence": "© OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "stops": [
+    { "id": "tondaligan-beach", "name": "Tondaligan Beach", "latitude": 16.081699, "longitude": 120.342446 },
+    { "id": "macarthur-park", "name": "MacArthur Park", "latitude": 16.075936, "longitude": 120.3348 },
+    { "id": "csi-bonuan", "name": "CSI Bonuan", "latitude": 16.075585, "longitude": 120.343495 },
+    { "id": "decena-general-hospital", "name": "Decena General Hospital", "latitude": 16.069461, "longitude": 120.334708 },
+    { "id": "region-1-medical-center", "name": "Region 1 Medical Center", "latitude": 16.048548, "longitude": 120.340985 },
+    { "id": "victory-liner-terminal", "name": "Victory Liner Terminal", "latitude": 16.04219, "longitude": 120.344949 },
+    { "id": "pimsat-university", "name": "PIMSAT University", "latitude": 16.046265, "longitude": 120.352593 },
+    { "id": "city-mall-mayombo", "name": "City Mall Mayombo", "latitude": 16.038434, "longitude": 120.347589 },
+    { "id": "caranglaan-church", "name": "Caranglaan Church", "latitude": 16.031455, "longitude": 120.349402 },
+    { "id": "university-of-luzon", "name": "University of Luzon", "latitude": 16.03942, "longitude": 120.33591 },
+    { "id": "magsaysay-fish-market", "name": "Magsaysay Fish Market", "latitude": 16.044334, "longitude": 120.334809 },
+    { "id": "csi-city-mall-lucao", "name": "CSI City Mall Lucao", "latitude": 16.023426, "longitude": 120.32325 }
+  ]
+}

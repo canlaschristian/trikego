@@ -1,10 +1,13 @@
 using Npgsql;
 using Testcontainers.PostgreSql;
+using TrikeGo.Integration.Tests;
 using Xunit;
+
+[assembly: AssemblyFixture(typeof(PostGisServer))]
 
 namespace TrikeGo.Integration.Tests;
 
-/// <summary>A real PostgreSQL with PostGIS in a container.</summary>
+/// <summary>A real PostgreSQL with PostGIS in a container. All test classes use this one, each with databases of its own.</summary>
 public sealed class PostGisServer : IAsyncLifetime
 {
     // The same image as in compose.yaml.
