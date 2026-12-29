@@ -149,14 +149,27 @@ public sealed class CityDataTests
     [Fact(DisplayName = "M2a-2 The tables in section 8 of the spec show the stops and trikes of the files")]
     public void The_spec_shows_the_same_stops_and_trikes()
     {
-        var spec = File.ReadAllLines(Repository.PathOf("docs", "spec.md"));
-
         Assert.Equal(12, Stops.Length);
-        Assert.All(Stops, stop => Assert.Contains(spec, line => line.StartsWith($"| {stop.Name} |", StringComparison.Ordinal)));
+        Assert.Equal(Stops.Select(stop => stop.Name), RowsBelow("| Stop | Role |").Select(row => row.Split('|')[1].Trim()));
         Assert.Equal(12, Trikes.Length);
-        Assert.All(Trikes, trike => Assert.Contains(spec, line => line.StartsWith(
-            $"| {trike.BodyNumber} | {trike.Type} | {trike.Seats} | {Stop(trike.Start).Name} |", StringComparison.Ordinal)
-            && line.EndsWith(trike.ChargeMetres is { } charge ? $"| {charge / 1000m:0.0} km |" : "| |", StringComparison.Ordinal)));
+        Assert.Equal(Trikes.Select(Row), RowsBelow("| Body number | Type | Seats | First stop | Task | Charge |"));
+    }
+
+    private static IEnumerable<string> RowsBelow(string header) => File.ReadAllLines(Repository.PathOf("docs", "spec.md"))
+        .SkipWhile(line => line != header).Skip(2).TakeWhile(line => line.StartsWith('|'));
+
+    private static string Row(TrikeEntry trike)
+    {
+        var task = trike switch
+        {
+            { Simulated: false, Type: "regular" } => "offline, for `driver1`",
+            { Simulated: false } => "offline, for `driver2`",
+            { Stationed: true } => "stationed",
+            { WaitSeconds: 0 } => "roaming, never waits",
+            _ => $"roaming, waits {trike.WaitSeconds} s",
+        };
+        var charge = trike.ChargeMetres is { } metres ? FormattableString.Invariant($" {metres / 1000m:0.0} km") : "";
+        return $"| {trike.BodyNumber} | {trike.Type} | {trike.Seats} | {Stop(trike.Start).Name} | {task} |{charge} |";
     }
 
     private static TrikeEntry[] ETrikes => [.. Trikes.Where(trike => trike.Type == "e-trike")];

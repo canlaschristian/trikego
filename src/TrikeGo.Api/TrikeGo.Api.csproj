@@ -7,7 +7,7 @@
     <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
 
-  <!-- Stops and fleet travel with the app -->
+  <!-- Stops, routes and fleet travel with the app -->
   <ItemGroup>
     <Content Include="..\..\data\*.json" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

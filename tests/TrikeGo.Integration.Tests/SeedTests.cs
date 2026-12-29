@@ -88,6 +88,22 @@ public sealed class SeedTests(PostGisServer database) : IAsyncLifetime
         Assert.Equal(before, await ReadTrikesAsync());
     }
 
+    [Fact(DisplayName = "M2a-4 The seed adds a missing trike and leaves the others as they are")]
+    public async Task The_seed_adds_only_what_is_missing()
+    {
+        await SeedAsync();
+        var before = await ReadTrikesAsync();
+        await InDatabaseAsync(db => db.Drivers.Where(driver => driver.BodyNumber == 105)
+            .ExecuteDeleteAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(11, (await ReadTrikesAsync()).Count);
+
+        await SeedAsync();
+
+        var after = await ReadTrikesAsync();
+        Assert.Equal(before.Select(trike => trike.BodyNumber), after.Select(trike => trike.BodyNumber));
+        Assert.Equal(before.Where(trike => trike.BodyNumber != 105), after.Where(trike => trike.BodyNumber != 105));
+    }
+
     private static IEnumerable<JsonNode> ReadFile(string file, string? list = null) =>
         JsonNode.Parse(File.ReadAllText(Path.Combine(DataFolder, $"{file}.json")))![list ?? file]!.AsArray().Select(entry => entry!);
 

@@ -5,6 +5,8 @@
 //   dotnet run data/fetch-routes.cs
 // It never runs in the build or in CI. The server is a gift of volunteers, so the script uses one
 // connection, waits a second before every request and says who is asking.
+
+// Without this line .NET switches off the way in which this script reads JSON.
 #:property PublishAot=false
 
 using System.Globalization;
@@ -37,6 +39,7 @@ foreach (var from in stops)
 
         Remember(from, answer.Waypoints[0]);
         Remember(to, answer.Waypoints[1]);
+        // Put together by hand, so that the file has one line for each route.
         routes.Add($$"""    { "from": {{Json(from.Id)}}, "to": {{Json(to.Id)}}, "metres": {{Math.Round(route.Distance)}}, "line": {{Json(route.Geometry.Coordinates)}} }""");
         Console.WriteLine($"{routes.Count,3}  {from.Name} > {to.Name}: {Math.Round(route.Distance)} m");
     }

@@ -1,10 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
 // The stack must be running (docker compose up --build). Then, in this folder: npx playwright test
-// Once before: npm ci, then npx playwright install chromium
+// Once before: npm ci, then npx playwright install --only-shell chromium
 export default defineConfig({
   workers: 1,
   retries: 0,
+  // A forgotten test.only would switch all other tests off.
+  forbidOnly: !!process.env['CI'],
   timeout: 20_000,
   use: {
     baseURL: `http://127.0.0.1:${process.env['APP_PORT'] ?? 8080}`,
