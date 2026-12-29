@@ -14,6 +14,7 @@ COPY src/TrikeGo.Infrastructure/TrikeGo.Infrastructure.csproj src/TrikeGo.Infras
 COPY src/TrikeGo.Api/TrikeGo.Api.csproj src/TrikeGo.Api/
 RUN dotnet restore src/TrikeGo.Api
 COPY src/ src/
+COPY data/ data/
 RUN dotnet publish src/TrikeGo.Api --no-restore --configuration Release --output /app
 
 # The default image is based on Ubuntu. Alpine and chiseled images have no time zone data,
