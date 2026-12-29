@@ -1,3 +1,19 @@
 {
-  "trikes": []
+  "source": "Invented for this demo: drivers, body numbers, seats and charges.",
+  "date": "2026-12-29",
+  "licence": "MIT, like the code",
+  "trikes": [
+    { "bodyNumber": 101, "driver": "Nestor A.", "type": "regular", "seats": 4, "start": "tondaligan-beach", "simulated": true, "stationed": true },
+    { "bodyNumber": 102, "driver": "Marites B.", "type": "e-trike", "seats": 4, "start": "tondaligan-beach", "simulated": true, "stationed": true, "chargeMetres": 10400 },
+    { "bodyNumber": 103, "driver": "Rodel C.", "type": "regular", "seats": 4, "start": "csi-city-mall-lucao", "simulated": true, "stationed": true },
+    { "bodyNumber": 104, "driver": "Arnel D.", "type": "regular", "seats": 4, "start": "victory-liner-terminal", "simulated": true, "stationed": true },
+    { "bodyNumber": 105, "driver": "Dennis E.", "type": "regular", "seats": 4, "start": "macarthur-park", "simulated": true, "stationed": false, "waitSeconds": 0 },
+    { "bodyNumber": 106, "driver": "Jocelyn F.", "type": "regular", "seats": 4, "start": "pimsat-university", "simulated": true, "stationed": false, "waitSeconds": 20 },
+    { "bodyNumber": 107, "driver": "Ramil G.", "type": "regular", "seats": 4, "start": "magsaysay-fish-market", "simulated": true, "stationed": false, "waitSeconds": 20 },
+    { "bodyNumber": 108, "driver": "Cora H.", "type": "e-trike", "seats": 4, "start": "decena-general-hospital", "simulated": true, "stationed": false, "waitSeconds": 0, "chargeMetres": 10200 },
+    { "bodyNumber": 109, "driver": "Joel I.", "type": "e-trike", "seats": 3, "start": "region-1-medical-center", "simulated": true, "stationed": false, "waitSeconds": 0, "chargeMetres": 10600 },
+    { "bodyNumber": 110, "driver": "Liza M.", "type": "e-trike", "seats": 4, "start": "caranglaan-church", "simulated": true, "stationed": false, "waitSeconds": 20, "chargeMetres": 10300 },
+    { "bodyNumber": 111, "driver": "Edgar P.", "type": "regular", "seats": 4, "start": "victory-liner-terminal", "simulated": false, "stationed": false },
+    { "bodyNumber": 112, "driver": "Tess R.", "type": "e-trike", "seats": 4, "start": "victory-liner-terminal", "simulated": false, "stationed": false, "chargeMetres": 10500 }
+  ]
 }
