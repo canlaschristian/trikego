@@ -1,0 +1,11 @@
+# GitHub can warn about known holes in the server's packages only if it knows their versions.
+# For that it needs this entry and the switch "Automatic dependency submission" in the settings
+# of the repository. Without the entry it looks for a .sln file, and this repository has a .slnx.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    # 0 means: no pull requests for newer versions.
+    open-pull-requests-limit: 0
