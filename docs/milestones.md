@@ -12,7 +12,7 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 |---|---|---|---|---|---|---|
 | [M0](#m0-decide-and-prepare) | Decide and prepare | P0 | M | the owner | - | Verified Complete |
 | [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Verified Complete |
-| [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Not Started |
+| [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Partially Complete |
 | [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Not Started |
 | [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Not Started |
 | [M3b](#m3b-see-a-price) | See a price | P0 | M | M3a, Q3, approved examples | Price for any trip | Not Started |
@@ -111,7 +111,7 @@ P0 · L · needs M0 (machine and repository only, no owner's answer) · **Verifi
 
 ### M2a Stops and map
 
-P0 · L · needs M1, Q2, Q4 · **Not Started**
+P0 · L · needs M1, Q2, Q4 · **Partially Complete**: the owner's note and the first run on GitHub are missing
 
 - **Objective:** The start page shows a real city with twelve stops and the parked trikes. All data that price, battery and search rest on are chosen and checked.
 - **Scope:** In: stops, stored routes, vehicles, the frame of all pages, map, first browser test. Not in: movement (M2b), accounts (M3a), the finished look (M4d).
@@ -125,11 +125,11 @@ P0 · L · needs M1, Q2, Q4 · **Not Started**
 - **Deliverables:** stops and routes file, script, seed, start page, browser test 1 (map), completed numbers in the spec.
 - **Tests:** data tests, server tests for the two routes, component test for the error state, browser test 1.
 - **Accepted when:**
-  - [ ] Data test: 12 stops at least 450 m apart, 132 routes; each route starts and ends within 5 m of its stops, and its line is within 5% of the stated length.
-  - [ ] Data test: every statement under "What M2a must prove about the data" in spec section 8 holds.
-  - [ ] Browser test at both sizes of `LOOK-1`, not signed in, with blank tiles: panel and map stand as the rule says; twelve stops, ten trikes in two marker shapes (the two stationed at the battery stop side by side), the OpenStreetMap credit and the "invented data" label are visible.
-  - [ ] The seed run again after position, charge and online state of a trike have changed leaves twelve trikes and changes none of them.
-  - [ ] Component test: when the trikes cannot be read, the map stays and an error with "try again" appears.
+  - [x] Data test: 12 stops at least 450 m apart, 132 routes; each route starts and ends within 5 m of its stops, and its line is within 5% of the stated length.
+  - [x] Data test: every statement under "What M2a must prove about the data" in spec section 8 holds.
+  - [x] Browser test at both sizes of `LOOK-1`, not signed in, with blank tiles: panel and map stand as the rule says; twelve stops, ten trikes in two marker shapes (the two stationed at the battery stop side by side), the OpenStreetMap credit and the "invented data" label are visible.
+  - [x] The seed run again after position, charge and online state of a trike have changed leaves twelve trikes and changes none of them.
+  - [x] Component test: when the trikes cannot be read, the map stays and an error with "try again" appears.
   - [ ] The owner has looked at every stop and both long routes on the map and says so in the pull request.
 - **Done when:** no number in the spec is marked "set in M2a" any more.
 - **Risks:** Routes come from a car profile and may use roads closed to tricycles (S2, D12); only local knowledge finds that. The public tile server may refuse service (S6); the map must stay readable without it.
@@ -354,7 +354,7 @@ P1 · L · needs M5 · **Not Started**
   - [ ] The list of skipped drivers in the response contains no name, body number or id.
   - [ ] The owner has shown three people who do not know the project a picture of the page in Matched, at computer size, for five seconds. At least two could then say what is happening and when the trike comes. If fewer than three could be asked, the note in the pull request says how many.
 - **Done when:** M4d is complete, and the tag `v0.5` is on `main`.
-- **Risks:** Full entry, therefore the cut after task 3.
+- **Risks:** Full entry, therefore the cut after task 3. With the numbers of M2a every e-trike ride ends with a swap: a charge can lie at most 640 m above the swap level, and the shortest route has 677 m. So no ride can end without a swap, as the second point above asks, and in M7b no driver would see the charge fall. The owner decides about `BATTERY-3` before the tests are written.
 
 ### M7a A person is asked
 
