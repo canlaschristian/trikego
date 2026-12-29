@@ -35,6 +35,13 @@ describe('Names on the map', () => {
     expect(placeNames([name(200, 200)], [everywhere], map)).toEqual([undefined]);
   });
 
+  it('LOOK-7 keeps the place above another stop free, where a trike may stand', () => {
+    // To the right of the first stop the name would lie under a trike at the second one.
+    const [box] = placeNames([name(200, 200), name(260, 225)], [], map);
+
+    expect(box!.right).toBeLessThan(200);
+  });
+
   it('LOOK-7 lets no name cover another name, a stop or the place above a stop', () => {
     // A crowd of stops, each 25 px from the next.
     const dots = Array.from({ length: 36 }, (_, i) => name(140 + 25 * (i % 6), 140 + 25 * Math.floor(i / 6)));

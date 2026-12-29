@@ -7,6 +7,9 @@ import { GeoPoint, Stop, Trike } from './city-data';
 import { DOT, GAP, stopElement, TRIKE, trikeElement } from './marker-elements';
 import { Box, placeNames } from './place-names';
 
+/** South-west and north-east corner of the city. All stops lie between them, and a browser test checks that. */
+const CITY = L.latLngBounds([16.0234, 120.3232], [16.0817, 120.3526]);
+
 /** The space around the city in pixels: above for the trikes of the northernmost stop, below for the signs. */
 const SPACE_ABOVE = 40;
 const SPACE_BELOW = 34;
@@ -36,6 +39,7 @@ export class CityMap {
   private readonly stopMarkers = computed(() =>
     this.stops().map((stop) => ({ place: toLatLng(stop.point), ...stopElement(stop.name) })));
 
+  // Two counters: an effect that reads one of them runs again whenever it goes up.
   private readonly resized = signal(0);
   private readonly viewChanged = signal(0);
   private readonly movedByVisitor = signal(false);
@@ -48,8 +52,7 @@ export class CityMap {
     }).addTo(this.map);
 
     this.map.on('moveend', () => this.viewChanged.update((count) => count + 1));
-    // Before its first view nobody can move the map.
-    this.map.whenReady(() => this.map.on('movestart', () => this.movedByVisitor.set(true)));
+    this.map.on('movestart', () => this.movedByVisitor.set(true));
     const size = new ResizeObserver(() => this.resized.update((count) => count + 1));
     size.observe(this.host);
     inject(DestroyRef).onDestroy(() => {
@@ -57,10 +60,26 @@ export class CityMap {
       this.map.remove();
     });
 
+    // They run in this order, and the names come last: they need the view and the dots.
+    afterRenderEffect(() => this.keepCityInView());
     afterRenderEffect(() => this.drawStops());
     afterRenderEffect(() => this.drawTrikes());
-    afterRenderEffect(() => this.keepCityInView());
     afterRenderEffect(() => this.arrangeNames());
+  }
+
+  /** The whole city stays in view, whatever the size of the map, until the visitor moves it (LOOK-5). */
+  private keepCityInView(): void {
+    this.resized();
+    this.map.invalidateSize();
+    if (!untracked(this.movedByVisitor)) {
+      this.map.fitBounds(CITY, {
+        animate: false,
+        paddingTopLeft: [SPACE_BESIDE, SPACE_ABOVE],
+        paddingBottomRight: [SPACE_BESIDE, SPACE_BELOW],
+      });
+      // This move was the app's own.
+      this.movedByVisitor.set(false);
+    }
   }
 
   private drawStops(): void {
@@ -78,22 +97,6 @@ export class CityMap {
       // The point of the row's middle, seen from the upper left corner of this trike.
       const anchor: L.PointTuple = [TRIKE * (row.length / 2 - row.indexOf(trike)), TRIKE + GAP + DOT / 2];
       marker(toLatLng(trike.point), trikeElement(trike.type), TRIKE, anchor).setZIndexOffset(1000).addTo(this.trikeLayer);
-    }
-  }
-
-  /** The whole city stays in view, whatever the size of the map, until the visitor moves it (LOOK-5). */
-  private keepCityInView(): void {
-    this.resized();
-    const places = this.stopMarkers().map(({ place }) => place);
-
-    this.map.invalidateSize();
-    if (places.length > 0 && !untracked(this.movedByVisitor)) {
-      this.map.fitBounds(L.latLngBounds(places), {
-        animate: false,
-        paddingTopLeft: [SPACE_BESIDE, SPACE_ABOVE],
-        paddingBottomRight: [SPACE_BESIDE, SPACE_BELOW],
-      });
-      this.movedByVisitor.set(false);
     }
   }
 

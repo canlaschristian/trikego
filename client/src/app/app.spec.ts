@@ -87,7 +87,8 @@ describe('App', () => {
     answer('/api/stops', null);
     answer('/api/map/trikes', trikes);
     await fixture.whenStable();
-    expect(map()).not.toBeNull();
+    // The map shows the city, not an empty area.
+    expect(map()!.querySelector('img[src^="https://tile.openstreetmap.org/"]')).not.toBeNull();
 
     button('Try again')!.click();
     fixture.detectChanges();
@@ -107,6 +108,16 @@ describe('App', () => {
     expect(onTheMap('North')).toHaveLength(1);
     expect(onTheMap('Regular trike')).toHaveLength(2);
     expect(onTheMap('E-trike')).toHaveLength(1);
+  });
+
+  it('LOOK-7 draws a trike over the names of the stops', async () => {
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    // Both stand at the same place. Leaflet stacks its markers by the z-index of their outer elements.
+    const [stop, trike] = [...onTheMap('North'), ...onTheMap('E-trike')].map((marker) => Number(marker.parentElement!.style.zIndex));
+
+    expect(trike).toBeGreaterThan(stop!);
   });
 
   it('LOOK-7 shows the name of a stop as text, never as HTML', async () => {
