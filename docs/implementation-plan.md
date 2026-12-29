@@ -62,11 +62,11 @@ browser --HTTP, /hubs--> app (one process: API, client files, hub, background lo
 | Project | Holds | May reference |
 |---|---|---|
 | `src/TrikeGo.Domain` | Ride states, price, position on a route, battery rule. Pure functions and small classes | nothing, not a single package |
-| `src/TrikeGo.Application` | Use cases, search, `IAppDbContext`, `IRideNotifier` | Domain, EF Core and NetTopologySuite, no database provider |
+| `src/TrikeGo.Application` | Use cases, search, the classes behind the tables, `IAppDbContext`, `IRideNotifier` | Domain, EF Core and NetTopologySuite, no database provider |
 | `src/TrikeGo.Infrastructure` | DbContext, migrations, seed, Identity | Application, Npgsql |
 | `src/TrikeGo.Api` | Thin controllers, hub and notifier, background loop, start-up | all |
 | `client` | Angular app: the frame with the one map, pages, shared parts, `theme.css`, one typed file of example answers for the tests | |
-| `data` | Tariff, stops, routes and the fleet (type, seats, start stop, stationed or roaming, charge), with source and licence notice | |
+| `data` | Tariff, stops, routes and the fleet (type, seats, start stop, stationed or roaming, charge), with source and licence notice; the script that fetches the routes, run by hand only | |
 | `tests/TrikeGo.Domain.Tests`, `tests/TrikeGo.Integration.Tests`, `tests/stack`, `tests/e2e` | see section 8 | |
 
 An interface exists only where something is really swapped or a reference would point the wrong way.
@@ -114,6 +114,7 @@ One service, one step a second, in this order: (1) close abandoned rides, (2) mo
 
 - Time comes only from `TimeProvider` and goes into queries as a parameter. `DateTime.UtcNow` inside a query becomes the database's clock.
 - The price parts class has settable (`init`) properties, not a positional record, or EF Core cannot read it back.
+- `AppDbContext` names all columns in one loop, `body_number` instead of `BodyNumber`. Leave the row version of rides out of that loop. Otherwise EF Core creates a real column that PostgreSQL never changes, and the guard of section 5 sees no conflict (tried).
 - Order at start-up: page files, then `UseRouting`, then sign-in, then access rules. `index.html` is a public fallback route; unknown `/api` paths, `/hubs` paths and missing files get their own public 404 routes. Tried: without the explicit `UseRouting` the fallback hides the scripts or sends visitors to a sign-in page that does not exist.
 - The cookie handler redirects by default. Set it to answer 401 and 403.
 - The server keeps a live connection open for the person who opened it, also after signing out, and it accepts one from any other website that sends the cookie. Tried. So the page closes the connection on signing out and on a change of person, and the cookie stays `SameSite=Strict`.
@@ -123,7 +124,7 @@ One service, one step a second, in this order: (1) close abandoned rides, (2) mo
 - The main button keeps its place from state to state. Tried: if the answer arrives between two quick taps, a double tap takes two steps, or books and cancels at once. So the buttons rest for half a second (`LOOK-2`), with `aria-disabled`, because Playwright waits for that before it clicks.
 - Leaflet 1.9.4 writes the place of a marker as a transform on its outer element, and again at every zoom. So ring, size and effects belong on an inner element, and gliding is off while the map zooms or takes a new view, or all trikes drift over the map. Leaflet notices only changes of the window: call `invalidateSize` when the panel changes its size. Its credit has a slightly transparent background, which `LOOK-4` does not allow.
 - Neither Leaflet 1.9.4 nor Angular's `animate.enter` looks at the visitor's wish for less motion. One CSS rule and Leaflet's own options switch it off (`LOOK-6`), with one exception: Leaflet slides the map to a new view by script, so that call itself needs `animate: false` (tried).
-- With Tailwind's own colours switched off, a value in square brackets such as `bg-[#2563eb]` still works, so only a test can keep `LOOK-3`. Tailwind's classes lose against `leaflet.css` unless that file is loaded into Tailwind's layer `components` (tried in plain CSS only).
+- With Tailwind's own colours switched off, a value in square brackets such as `bg-[#2563eb]` still works, so only a test can keep `LOOK-3`. Tailwind's classes lose against `leaflet.css` unless that file is loaded into Tailwind's layer `components` (tried).
 
 ## 8. Tests: who proves what
 
@@ -140,6 +141,7 @@ One service, one step a second, in this order: (1) close abandoned rides, (2) mo
 - **Restart:** a second server object on the same database, not a container restart.
 - **Server tests** use a data folder of their own (round distances, empty fleet) and create their own drivers; only the seed test reads the real folder. No two test classes share a database.
 - **Browser tests:** (1) map, (2) passenger ride, run with and without live connection, (3) battery and cancel, (4) two browsers, (5) look. One at a time, no retries, blank tiles, own time limit. Tests 1 to 4 run at the phone size of `LOOK-1`, test 1 also at the computer size; tests 2 to 4 have a passenger each, and none of the four expects a fixed fare. The OpenStreetMap tile rules forbid loading real tiles in such tests.
+- **Component tests with the map** fail on every logged error. What goes wrong while the map is drawn is only logged by Angular, and the test run hides the log of a green test (tried).
 - **Look test:** it measures and never compares pictures. "Not covered" is asked with `document.elementFromPoint`, because Playwright also calls a covered element visible. An open dialog answers for the whole page (tried), so there the test compares rectangles. A contrast that the scan cannot decide counts as a fault. It cannot judge a line that is cut off where the panel scrolls, so contrast is scanned in a window so high that nothing scrolls, and everything else at the two sizes. During a fade it misjudges colours, so the test runs with less motion switched on, except where it measures movement (both tried). For the counter-test the style sheets are switched off in the loaded page, not blocked, because Angular copies critical styles into the page. A picture of every case is kept with the CI run, for the owner to look at.
 - Tests in the browser and in the client find things by role, label or text, never by class. Test names carry the rule number. There is no coverage target.
 

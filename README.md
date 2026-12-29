@@ -2,7 +2,7 @@
 
 A demo of a ride-hailing app for tricycles, the motorcycles with a sidecar that serve as taxis in many towns of the Philippines. This is a portfolio project: the people and rides in it are invented.
 
-**Under construction.** So far one command starts the database and the app, and a first page shows an answer from the server. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
+**Under construction.** So far one command starts the database and the app, and the start page shows a map of Dagupan with twelve stops and ten parked trikes. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
 
 ## Start
 
@@ -24,6 +24,14 @@ The app and the database can be reached only from your own computer. The passwor
 
 The database image exists only for x86 processors. On a computer with an ARM processor, such as a newer Mac, Docker emulates it; nobody has tried that with this project yet.
 
+## What is real here, and what is not
+
+- **Real:** the city, its streets and the twelve places that serve as stops. The project has no connection with these places. Your browser loads the map pictures from openstreetmap.org.
+- **Invented:** all drivers, body numbers and battery charges. Whether e-trikes run in Dagupan was not checked.
+- **Simplified:** the trikes will drive on car routes. About two thirds of their length lies on numbered national roads, where real tricycles are reportedly not allowed. The demo ignores that.
+
 ## Licence
 
-[MIT](LICENSE)
+The code is under the [MIT licence](LICENSE).
+
+The positions of the stops and the routes between them, in `data/stops.json` and `data/routes.json`, are not. They are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), and were fetched once from the public server of [OSRM](https://project-osrm.org).
