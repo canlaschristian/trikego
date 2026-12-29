@@ -1,8 +1,12 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using TrikeGo.Api;
 using TrikeGo.Api.Health;
 using TrikeGo.Application.About;
+using TrikeGo.Application.Map;
+using TrikeGo.Application.Stops;
 using TrikeGo.Infrastructure;
 using TrikeGo.Infrastructure.Data;
 
@@ -12,12 +16,16 @@ var connectionString = builder.Configuration.GetConnectionString("Database")
 var dataFolder = builder.Configuration["DataFolder"] ?? Path.Combine(AppContext.BaseDirectory, "data");
 
 builder.Services.AddSerilog(logger => logger.ReadFrom.Configuration(builder.Configuration));
-builder.Services.AddControllers();
+// Fixed words travel as in the spec, for example "e-trike".
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower)));
 builder.Services.AddOpenApi();
 builder.Services.AddErrorAnswers();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddCityData(dataFolder);
 builder.Services.AddScoped<GetAbout>();
+builder.Services.AddScoped<GetStops>();
+builder.Services.AddScoped<GetTrikes>();
 // The answer must be there after 5 seconds; one of them is for everything around the check.
 builder.Services.AddHealthChecks()
     .AddCheck("database", new DatabaseHealthCheck(connectionString), timeout: TimeSpan.FromSeconds(4));
