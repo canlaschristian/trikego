@@ -175,6 +175,18 @@ public sealed class MovementTests(PostGisServer database) : IAsyncLifetime
         Assert.Empty(restarted.Errors);
     }
 
+    [Fact(DisplayName = "MOVE-1 The background loop takes one step a second")]
+    public async Task The_loop_takes_one_step_a_second()
+    {
+        await using var server = NewServer();
+        // This starts the app, and the app starts the loop.
+        using var http = server.CreateClient();
+
+        var period = await _clock.FirstPeriod.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(TimeSpan.FromSeconds(1), period);
+    }
+
     [Fact(DisplayName = "MOVE-1 A trike that is offline does not move")]
     public async Task A_trike_that_is_offline_does_not_move()
     {
