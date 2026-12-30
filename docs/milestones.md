@@ -13,7 +13,7 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 | [M0](#m0-decide-and-prepare) | Decide and prepare | P0 | M | the owner | - | Verified Complete |
 | [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Verified Complete |
 | [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Verified Complete |
-| [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Not Started |
+| [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Partially Complete |
 | [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Not Started |
 | [M3b](#m3b-see-a-price) | See a price | P0 | M | M3a, Q3, approved examples | Price for any trip | Not Started |
 | [M4a](#m4a-book-a-trike-one-winner) | Book a trike: one winner | P0 | L | M3b | The race test | Not Started |
@@ -136,7 +136,7 @@ P0 · L · needs M1, Q2, Q4 · **Verified Complete**
 
 ### M2b Moving trikes
 
-P0 · M · needs M2a, Q5 · **Not Started**
+P0 · M · needs M2a, Q5 · **Partially Complete**: ADR 1 is missing
 
 - **Objective:** Trikes drive through the city by themselves, and a stranger sees it within seconds.
 - **Scope:** In: background loop with movement, restart, gliding markers, ADR 1. Not in: rides.
@@ -149,12 +149,12 @@ P0 · M · needs M2a, Q5 · **Not Started**
 - **Deliverables:** moving fleet, extended browser test 1, ADR 1.
 - **Tests:** unit tests for the position, server tests with a fake clock, a simulated day without database.
 - **Accepted when:**
-  - [ ] Browser test: with centre and zoom unchanged, one trike, followed by its id, moves more than 10 m within 30 seconds.
-  - [ ] Through 120 fake seconds with a restart and a change of leg, no trike moves farther between two steps than demo speed allows.
-  - [ ] A second server on the same database and the same fake time returns the same positions.
-  - [ ] Over a simulated day at least three trikes are always driving, and every stop always has a regular trike within the radius.
-  - [ ] A step that fails for one trike is logged, the other trikes move, and the next step runs.
-  - [ ] After a stop of two hours the trikes go on from their stored leg without an error (`MOVE-7`).
+  - [x] Browser test: with centre and zoom unchanged, one trike, followed by its id, moves more than 10 m within 30 seconds.
+  - [x] Through 120 fake seconds with a restart and a change of leg, no trike moves farther between two steps than demo speed allows.
+  - [x] A second server on the same database and the same fake time returns the same positions.
+  - [x] Over a simulated day at least three trikes are always driving, and every stop always has a regular trike within the radius.
+  - [x] A step that fails for one trike is logged, the other trikes move, and the next step runs.
+  - [x] After a stop of two hours the trikes go on from their stored leg without an error (`MOVE-7`).
   - [ ] ADR 1 names the rejected option and the test that proves the choice.
 - **Done when:** nothing on top.
 - **Risks:** The position table is reused by every later entry. If it cannot hold approach and trip legs, M4b rebuilds it.
