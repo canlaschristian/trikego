@@ -2,7 +2,7 @@
 
 A demo of a ride-hailing app for tricycles, the motorcycles with a sidecar that serve as taxis in many towns of the Philippines. This is a portfolio project: the people and rides in it are invented.
 
-**Under construction.** So far one command starts the database and the app, and the start page shows a map of Dagupan with twelve stops and ten parked trikes. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
+**Under construction.** So far one command starts the database and the app, and the start page shows a map of Dagupan with twelve stops and ten trikes. Six of them drive from stop to stop by themselves, the other four wait at theirs. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
 
 ## Start
 
@@ -28,7 +28,7 @@ The database image exists only for x86 processors. On a computer with an ARM pro
 
 - **Real:** the city, its streets and the twelve places that serve as stops. The project has no connection with these places. Your browser loads the map pictures from openstreetmap.org.
 - **Invented:** all drivers, body numbers and battery charges. Whether e-trikes run in Dagupan was not checked.
-- **Simplified:** the trikes will drive on car routes. About two thirds of their length lies on numbered national roads, where real tricycles are reportedly not allowed. The demo ignores that.
+- **Simplified:** the trikes drive on car routes, eight times as fast as a real one. About two thirds of the length of these routes lies on numbered national roads, where real tricycles are reportedly not allowed. The demo ignores that.
 
 ## Licence
 
