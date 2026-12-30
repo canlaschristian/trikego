@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The acceptance points of M1 that need the whole stack, started with the command from the README.
+# The acceptance points that need the whole stack, started with the command from the README.
 # The CI job "stack" runs this. By hand, in Git Bash: bash tests/stack/check.sh
 # It starts over with an empty database: the data of a stack that runs here are deleted.
 # Afterwards the stack keeps running, so that one can look at it. "docker compose down" stops it.
@@ -51,6 +51,21 @@ start_as_in_the_readme() { # name
   echo "ok    $1"
 }
 
+# Whether the trikes on the public map are somewhere else three seconds later.
+trikes_move() {
+  local before after
+  before="$(curl --silent --max-time 5 "$app/api/map/trikes")"
+  sleep 3
+  after="$(curl --silent --max-time 5 "$app/api/map/trikes")"
+  if [[ "$before" != '[{'* || "$after" != '[{'* ]]; then
+    echo "no answer"
+  elif [ "$before" = "$after" ]; then
+    echo no
+  else
+    echo yes
+  fi
+}
+
 app_started() { docker inspect --format '{{.State.StartedAt}} {{.RestartCount}}' "$(docker compose ps --quiet app)"; }
 volume_created() { docker volume inspect --format '{{.CreatedAt}}' trikego_db-data; }
 
@@ -90,11 +105,14 @@ expect "M1-2 /health while the database hangs" 503 "$(status /health)"
 docker compose unpause db >> "$log" 2>&1
 wait_for_health 60
 expect "M1-2 the app was not restarted" "$started" "$(app_started)"
+expect "M2b-5 the trikes drive on after the database was away" yes "$(trikes_move)"
 
 created="$(volume_created)"
 docker compose down >> "$log" 2>&1
 start_as_in_the_readme "M1-4 a second start with the same data"
 expect "M1-4 the volume is still the same" "$created" "$(volume_created)"
+expect "M2b-6 the trikes drive on after a restart" yes "$(trikes_move)"
+expect "M2b-6 the log since the restart names no error" 0 "$(docker compose logs app 2>> "$log" | grep --count ' ERR\]')"
 
 echo
 if [ "$failures" -gt 0 ]; then

@@ -17,7 +17,9 @@ export class StartPage {
   protected readonly about = httpResource<About>(() => '/api/about');
 
   private readonly parts = [this.about, this.city.stops, this.city.trikes];
-  protected readonly loading = computed(() => this.parts.some((part) => part.isLoading()));
+  /** The trikes count only until their first answer, because the page asks for them again and again. */
+  protected readonly loading = computed(() =>
+    this.about.isLoading() || this.city.stops.isLoading() || this.city.trikes.status() === 'loading');
   protected readonly failed = computed(() => this.parts.some((part) => part.error()));
 
   /** Asks again only for what is missing. */

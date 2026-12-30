@@ -4,16 +4,20 @@ import {
 } from '@angular/core';
 import * as L from 'leaflet';
 import { GeoPoint, Stop, Trike } from './city-data';
-import { DOT, GAP, stopElement, TRIKE, trikeElement } from './marker-elements';
+import { DOT, endGlide, GAP, glide, stopElement, TRIKE, trikeElement } from './marker-elements';
 import { Box, placeNames } from './place-names';
 
-/** South-west and north-east corner of the city. All stops lie between them, and a browser test checks that. */
-const CITY = L.latLngBounds([16.0234, 120.3232], [16.0817, 120.3526]);
+/** South-west and north-east corner of the city. All stops and stored routes lie between them, and a browser test checks that. */
+const CITY = L.latLngBounds([16.0171, 120.3212], [16.0832, 120.3533]);
 
-/** The space around the city in pixels: above for the trikes of the northernmost stop, below for the signs. */
-const SPACE_ABOVE = 40;
-const SPACE_BELOW = 34;
-const SPACE_BESIDE = 24;
+/** The space around the city in pixels, so that three trikes also fit side by side above a stop at its edge. */
+const SPACE = 40;
+
+/** Leaflet's marker lies on the point of the trike, and the picture in it may stand beside. */
+interface ShownTrike {
+  marker: L.Marker;
+  picture: HTMLElement;
+}
 
 /**
  * The one map of the app, and the only component that knows Leaflet. It is made once. What it shows
@@ -21,7 +25,8 @@ const SPACE_BESIDE = 24;
  */
 @Component({
   selector: 'app-city-map',
-  template: '<p #sign class="absolute bottom-0 left-0 z-1000 bg-panel px-2 py-1">invented data</p>',
+  // Right above the credit, which is one line of the same text size.
+  template: '<p #sign class="absolute right-0 bottom-6 z-1000 bg-panel px-2 py-1">invented data, time-lapse x8</p>',
   styleUrl: './city-map.css',
   encapsulation: ViewEncapsulation.None,
   host: { role: 'region', 'aria-label': 'Map', class: 'bg-page font-sans text-xs text-body' },
@@ -35,7 +40,8 @@ export class CityMap {
 
   private readonly map = L.map(this.host, { zoomSnap: 0.1, trackResize: false });
   private readonly stopLayer = L.layerGroup().addTo(this.map);
-  private readonly trikeLayer = L.layerGroup().addTo(this.map);
+  private readonly shownTrikes = new Map<string, ShownTrike>();
+  private lastAnswer: Trike[] = [];
   private readonly stopMarkers = computed(() =>
     this.stops().map((stop) => ({ place: toLatLng(stop.point), ...stopElement(stop.name) })));
 
@@ -53,6 +59,8 @@ export class CityMap {
 
     this.map.on('moveend', () => this.viewChanged.update((count) => count + 1));
     this.map.on('movestart', () => this.movedByVisitor.set(true));
+    // The rest of a glide counts in pixels. After a zoom it would lead right across the city.
+    this.map.on('zoomstart zoom', () => this.shownTrikes.forEach(({ picture }) => endGlide(picture)));
     const size = new ResizeObserver(() => this.resized.update((count) => count + 1));
     size.observe(this.host);
     inject(DestroyRef).onDestroy(() => {
@@ -72,10 +80,14 @@ export class CityMap {
     this.resized();
     this.map.invalidateSize();
     if (!untracked(this.movedByVisitor)) {
+      const height = this.host.clientHeight;
+      const below = height - this.sign().nativeElement.offsetTop + GAP + TRIKE / 2;
+      // On a very low map the spaces above and below shrink, so that half of the height is left for the city.
+      const part = Math.min(1, height / 2 / (SPACE + below));
       this.map.fitBounds(CITY, {
         animate: false,
-        paddingTopLeft: [SPACE_BESIDE, SPACE_ABOVE],
-        paddingBottomRight: [SPACE_BESIDE, SPACE_BELOW],
+        paddingTopLeft: [SPACE, SPACE * part],
+        paddingBottomRight: [SPACE, below * part],
       });
       // This move was the app's own.
       this.movedByVisitor.set(false);
@@ -89,15 +101,57 @@ export class CityMap {
     }
   }
 
-  /** Trikes at the same place stand side by side above it. They lie over names, not under them. */
+  /** A trike keeps its picture from answer to answer and glides to its next point (LOOK-6). */
   private drawTrikes(): void {
-    this.trikeLayer.clearLayers();
-    for (const trike of this.trikes()) {
-      const row = this.trikes().filter((other) => samePlace(other.point, trike.point));
-      // The point of the row's middle, seen from the upper left corner of this trike.
-      const anchor: L.PointTuple = [TRIKE * (row.length / 2 - row.indexOf(trike)), TRIKE + GAP + DOT / 2];
-      marker(toLatLng(trike.point), trikeElement(trike.type), TRIKE, anchor).setZIndexOffset(1000).addTo(this.trikeLayer);
+    const trikes = this.trikes();
+    // When only the stops have come, no trike has moved, and none may glide.
+    const newAnswer = trikes !== this.lastAnswer;
+    this.lastAnswer = trikes;
+
+    for (const [id, { marker }] of this.shownTrikes) {
+      if (!trikes.some((trike) => trike.id === id)) {
+        marker.remove();
+        this.shownTrikes.delete(id);
+      }
     }
+
+    for (const trike of trikes) {
+      const known = this.shownTrikes.get(trike.id);
+      const { marker, picture } = known ?? this.addTrike(trike);
+      const place = toLatLng(trike.point);
+      const { left, top } = this.besidePoint(trike);
+      if (marker.getLatLng().equals(place) && picture.style.left === left && picture.style.top === top) {
+        // It stands still, or it is about to end its way there and must not start over.
+        continue;
+      }
+      const move = () => {
+        marker.setLatLng(place);
+        picture.style.left = left;
+        picture.style.top = top;
+      };
+      if (known && newAnswer) {
+        glide(picture, move);
+      } else {
+        move();
+      }
+    }
+  }
+
+  /** Trikes lie over names, not under them. */
+  private addTrike(trike: Trike): ShownTrike {
+    const picture = trikeElement(trike);
+    const shown = { picture, marker: marker(toLatLng(trike.point), picture, TRIKE).setZIndexOffset(1000).addTo(this.map) };
+    this.shownTrikes.set(trike.id, shown);
+    return shown;
+  }
+
+  /** How far a trike stands from its point: at a stop side by side with others above it, otherwise not at all (LOOK-7). */
+  private besidePoint(trike: Trike): { left: string; top: string } {
+    if (!this.stops().some((stop) => samePlace(stop.point, trike.point))) {
+      return { left: '0px', top: '0px' };
+    }
+    const row = this.trikes().filter((other) => samePlace(other.point, trike.point));
+    return { left: `${TRIKE * (row.indexOf(trike) - (row.length - 1) / 2)}px`, top: `${-(DOT / 2 + GAP + TRIKE / 2)}px` };
   }
 
   /** Puts each name where it covers nothing, and hides it where there is no such place (LOOK-7). */
@@ -138,7 +192,7 @@ function samePlace(a: GeoPoint, b: GeoPoint): boolean {
 }
 
 /** Without mouse and keyboard, because the panel offers everything a click could do here (LOOK-4). */
-function marker(place: L.LatLng, element: HTMLElement, size: number, anchor?: L.PointTuple): L.Marker {
-  const icon = L.divIcon({ html: element, className: '', iconSize: [size, size], iconAnchor: anchor });
+function marker(place: L.LatLng, element: HTMLElement, size: number): L.Marker {
+  const icon = L.divIcon({ html: element, className: '', iconSize: [size, size] });
   return L.marker(place, { icon, interactive: false, keyboard: false });
 }

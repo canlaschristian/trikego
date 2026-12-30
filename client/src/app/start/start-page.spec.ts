@@ -13,6 +13,8 @@ describe('Start page', () => {
   const aboutRequest = () => api.expectOne({ method: 'GET', url: '/api/about' });
 
   beforeEach(async () => {
+    // Only the timer with which the page asks again is fake. Angular's own ones go on.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StartPage);
@@ -20,6 +22,8 @@ describe('Start page', () => {
     api.expectOne('/api/stops').flush([]);
     api.expectOne('/api/map/trikes').flush([]);
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('M1-6 shows the text from the API', async () => {
     aboutRequest().flush({ name: 'Name from the server', version: '9.8.7' });
@@ -60,5 +64,17 @@ describe('Start page', () => {
 
     expect(page().textContent).toContain('Name from the server 9.8.7');
     expect(page().textContent).not.toContain('That did not work');
+  });
+
+  it('M2b-1 does not say "One moment" while it asks for the trikes again', async () => {
+    aboutRequest().flush({ name: 'Name from the server', version: '9.8.7' });
+    await fixture.whenStable();
+
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+
+    const [again] = api.match('/api/map/trikes');
+    expect(again).toBeDefined();
+    expect(page().textContent).not.toContain('One moment');
   });
 });

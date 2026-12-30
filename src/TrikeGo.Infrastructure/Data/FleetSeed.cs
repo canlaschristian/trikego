@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using NetTopologySuite.Geometries;
-using TrikeGo.Application;
 using TrikeGo.Application.Fleet;
 using TrikeGo.Domain;
 
@@ -35,6 +33,14 @@ public sealed class FleetSeed(AppDbContext db, City city, CityFiles files)
             ChargeMetres = trike.ChargeMetres,
             SeededChargeMetres = trike.ChargeMetres,
         },
-        Position = new TrikePosition { Point = new Point(place.Longitude, place.Latitude) { SRID = 4326 } },
+        // It has always stood at its first stop.
+        Position = new TrikePosition
+        {
+            FromStopId = trike.Start,
+            ToStopId = trike.Start,
+            LegStartedAt = DateTimeOffset.UnixEpoch,
+            LegCount = 0,
+            Point = TrikePosition.ToPoint(place),
+        },
     };
 }

@@ -1,8 +1,10 @@
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NetTopologySuite.Geometries;
 using TrikeGo.Application.Fleet;
+using TrikeGo.Domain;
 using TrikeGo.Infrastructure;
 using TrikeGo.Infrastructure.Data;
 using Xunit;
@@ -103,6 +105,69 @@ public sealed class SeedTests(PostGisServer database) : IAsyncLifetime
         Assert.Equal(before.Select(trike => trike.BodyNumber), after.Select(trike => trike.BodyNumber));
         Assert.Equal(before.Where(trike => trike.BodyNumber != 105), after.Where(trike => trike.BodyNumber != 105));
     }
+
+    [Fact(DisplayName = "MOVE-1 A new trike has a leg from its first stop to the same stop")]
+    public async Task A_new_trike_has_a_leg_from_its_stop_to_the_same_stop()
+    {
+        await SeedAsync();
+
+        await AssertFirstLegsAsync();
+    }
+
+    [Fact(DisplayName = "MOVE-3 After the seed the six roaming trikes set off with the first step of the loop, and only they")]
+    public async Task The_roaming_trikes_set_off_with_the_first_step()
+    {
+        await SeedAsync();
+
+        await InDatabaseAsync(async db =>
+        {
+            var loop = new MoveTrikes(db, _services.GetRequiredService<City>(), NullLogger<MoveTrikes>.Instance);
+            await loop.HandleAsync(new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), TestContext.Current.CancellationToken);
+
+            var underWay = await db.TrikePositions
+                .Where(position => position.FromStopId != position.ToStopId)
+                .Select(position => position.Driver.BodyNumber)
+                .Order()
+                .ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(
+                ReadFile("fleet", "trikes").Where(trike => (bool)trike["simulated"]! && !(bool)trike["stationed"]!).Select(trike => (int)trike["bodyNumber"]!),
+                underWay);
+        });
+    }
+
+    [Fact(DisplayName = "MOVE-1 A database of M2a, whose trikes had no legs, gets twelve trikes with a leg")]
+    public async Task A_database_of_the_last_entry_gets_trikes_with_a_leg()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        await InDatabaseAsync(async db =>
+        {
+            await db.Database.MigrateAsync("AddFleet", cancel);
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO drivers (id, name, body_number, simulated, online) VALUES (1, 'From M2a', 105, true, true);
+                INSERT INTO vehicles (driver_id, type, seats) VALUES (1, 'Regular', 4);
+                INSERT INTO trike_positions (driver_id, map_id, point) VALUES (1, gen_random_uuid(), 'POINT (120.33 16.05)');
+                """,
+                cancel);
+            await db.Database.MigrateAsync(cancel);
+        });
+
+        await SeedAsync();
+
+        await AssertFirstLegsAsync();
+    }
+
+    private Task AssertFirstLegsAsync() => InDatabaseAsync(async db =>
+    {
+        var drivers = await db.Drivers.AsNoTracking()
+            .Include(driver => driver.Position)
+            .OrderBy(driver => driver.BodyNumber)
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ReadFile("fleet", "trikes").Select(trike => ((int)trike["bodyNumber"]!, (string)trike["start"]!, (string)trike["start"]!, 0)),
+            drivers.Select(driver => (driver.BodyNumber, driver.Position.FromStopId, driver.Position.ToStopId, driver.Position.LegCount)));
+    });
 
     private static IEnumerable<JsonNode> ReadFile(string file, string? list = null) =>
         JsonNode.Parse(File.ReadAllText(Path.Combine(DataFolder, $"{file}.json")))![list ?? file]!.AsArray().Select(entry => entry!);

@@ -72,6 +72,19 @@ namespace TrikeGo.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("driver_id");
 
+                    b.Property<string>("FromStopId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("from_stop_id");
+
+                    b.Property<int>("LegCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("leg_count");
+
+                    b.Property<DateTimeOffset>("LegStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leg_started_at");
+
                     b.Property<Guid>("MapId")
                         .HasColumnType("uuid")
                         .HasColumnName("map_id");
@@ -80,6 +93,11 @@ namespace TrikeGo.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasColumnType("geography (point, 4326)")
                         .HasColumnName("point");
+
+                    b.Property<string>("ToStopId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("to_stop_id");
 
                     b.HasKey("DriverId");
 
