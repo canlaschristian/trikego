@@ -23,6 +23,7 @@ describe('App', () => {
   const onTheMap = (name: string) =>
     [...(map()?.querySelectorAll('[role="img"]') ?? [])].filter((image) => image.getAttribute('aria-label') === name);
   const button = (name: string) => [...page().querySelectorAll('button')].find((b) => b.textContent.trim() === name);
+  const notice = () => page().querySelector('[role="alert"]');
   const answer = (url: string, body: object | null) => {
     const request = api.expectOne({ method: 'GET', url });
     if (body) {
@@ -40,10 +41,17 @@ describe('App', () => {
     answer('/api/about', { name: 'TrikeGo', version: '0.1.0' });
   };
 
+  const threeSecondsLater = () => {
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+  };
+
   beforeEach(() => {
     // The browser of these tests has no layout, so nothing ever changes its size.
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     vi.spyOn(console, 'error');
+    // Only the timer with which the page asks again is fake. Angular's own ones go on.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     open();
     answer('/api/stops', stops);
   });
@@ -51,6 +59,7 @@ describe('App', () => {
   afterEach(() => {
     // Angular only logs an error that happens while the map is drawn.
     expect(console.error).not.toHaveBeenCalled();
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -127,5 +136,84 @@ describe('App', () => {
     const [stop] = onTheMap('East <b>side</b>');
 
     expect(stop?.textContent).toBe('East <b>side</b>');
+  });
+
+  it('M2b-1 asks the server for the trikes every 3 seconds, and only for them', async () => {
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    for (let round = 0; round < 3; round++) {
+      vi.advanceTimersByTime(2999);
+      fixture.detectChanges();
+      api.expectNone('/api/map/trikes');
+
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      answer('/api/map/trikes', trikes);
+      api.verify();
+      await fixture.whenStable();
+    }
+  });
+
+  it('M2b-1, LOOK-6 each trike keeps its picture on the map, also when the next answer has another order', async () => {
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+    const pictures = () => trikes.map(({ id }) =>
+      [...onTheMap('Regular trike'), ...onTheMap('E-trike')].find((picture) => picture.id === `trike-${id}`));
+    const before = pictures();
+    expect(new Set(before).size).toBe(3);
+
+    threeSecondsLater();
+    answer('/api/map/trikes', [...trikes].reverse().map((trike) => ({ ...trike, point: { latitude: 16.045, longitude: 120.335 } })));
+    await fixture.whenStable();
+
+    pictures().forEach((picture, index) => expect(picture).toBe(before[index]));
+    expect(onTheMap('Regular trike')).toHaveLength(2);
+    expect(onTheMap('E-trike')).toHaveLength(1);
+  });
+
+  it('M2b-1 a trike that is no longer in the answer leaves the map, and a new one appears', async () => {
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    threeSecondsLater();
+    answer('/api/map/trikes', [trikes[0], { id: '4', type: 'e-trike', point: east }]);
+    await fixture.whenStable();
+
+    expect([...onTheMap('Regular trike'), ...onTheMap('E-trike')].map((picture) => picture.id)).toEqual(['trike-1', 'trike-4']);
+  });
+
+  it('M2b-1 the last trikes stay when a later answer does not come, and the notice goes away by itself', async () => {
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    threeSecondsLater();
+    answer('/api/map/trikes', null);
+    await fixture.whenStable();
+
+    expect(onTheMap('Regular trike')).toHaveLength(2);
+    expect(notice()?.textContent).toContain('That did not work');
+
+    threeSecondsLater();
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    expect(onTheMap('Regular trike')).toHaveLength(2);
+    expect(notice()).toBeNull();
+  });
+
+  it('M2b-1 the trikes appear by themselves when only the first answer has failed', async () => {
+    answer('/api/map/trikes', null);
+    await fixture.whenStable();
+    expect(notice()).not.toBeNull();
+
+    threeSecondsLater();
+    // Nobody has pressed a button, so nothing blinks.
+    expect(page().textContent).not.toContain('One moment');
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    expect(onTheMap('Regular trike')).toHaveLength(2);
+    expect(notice()).toBeNull();
   });
 });

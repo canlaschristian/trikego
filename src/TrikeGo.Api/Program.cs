@@ -26,6 +26,7 @@ builder.Services.AddCityData(dataFolder);
 builder.Services.AddScoped<GetAbout>();
 builder.Services.AddScoped<GetStops>();
 builder.Services.AddScoped<GetTrikes>();
+builder.Services.AddSingleton<BackgroundLoop>();
 // The answer must be there after 5 seconds; one of them is for everything around the check.
 builder.Services.AddHealthChecks()
     .AddCheck("database", new DatabaseHealthCheck(connectionString), timeout: TimeSpan.FromSeconds(4));

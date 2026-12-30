@@ -34,6 +34,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             position.HasKey(p => p.DriverId);
             // On geography PostGIS measures in metres; on geometry it would be degrees.
             position.Property(p => p.Point).HasColumnType("geography (point, 4326)");
+            // Not stored yet.
+            position.Ignore(p => p.FromStopId).Ignore(p => p.ToStopId).Ignore(p => p.LegStartedAt).Ignore(p => p.LegCount);
         });
 
         UseSnakeCase(modelBuilder);

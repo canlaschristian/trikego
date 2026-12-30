@@ -1,10 +1,8 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.DependencyInjection;
 using NetTopologySuite.Geometries;
 using TrikeGo.Application.Fleet;
 using TrikeGo.Domain;
-using TrikeGo.Infrastructure.Data;
 using Xunit;
 
 namespace TrikeGo.Integration.Tests;
@@ -37,7 +35,7 @@ public sealed class MapRouteTests(PostGisServer database) : IAsyncLifetime
     {
         var regular = Trike(101, VehicleType.Regular, 16.05, 120.33);
         var electric = Trike(102, VehicleType.ETrike, 16.04, 120.34);
-        await StoreAsync(regular, electric, Trike(103, VehicleType.Regular, 16.04, 120.33, online: false));
+        await _server.StoreAsync(regular, electric, Trike(103, VehicleType.Regular, 16.04, 120.33, online: false));
 
         var trikes = await GetAsync("/api/map/trikes");
 
@@ -53,7 +51,7 @@ public sealed class MapRouteTests(PostGisServer database) : IAsyncLifetime
     [Fact(DisplayName = "M2a-3 The order of the trikes follows their random ids, not body number or driver")]
     public async Task The_order_of_the_trikes_says_nothing()
     {
-        await StoreAsync([.. Enumerable.Range(101, 8).Select(number => Trike(number, VehicleType.Regular, 16.04, 120.33))]);
+        await _server.StoreAsync([.. Enumerable.Range(101, 8).Select(number => Trike(number, VehicleType.Regular, 16.04, 120.33))]);
 
         var ids = (await GetAsync("/api/map/trikes")).Select(IdOf).ToList();
 
@@ -72,14 +70,6 @@ public sealed class MapRouteTests(PostGisServer database) : IAsyncLifetime
         return JsonNode.Parse(await response.Content.ReadAsStringAsync(cancel))!.AsArray();
     }
 
-    private async Task StoreAsync(params Driver[] drivers)
-    {
-        await using var scope = _server.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.AddRange(drivers);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-    }
-
     private static Driver Trike(int bodyNumber, VehicleType type, double latitude, double longitude, bool online = true) => new()
     {
         Name = $"Driver {bodyNumber}",
@@ -87,7 +77,14 @@ public sealed class MapRouteTests(PostGisServer database) : IAsyncLifetime
         Simulated = true,
         Online = online,
         Vehicle = new Vehicle { Type = type, Seats = 4 },
-        Position = new TrikePosition { Point = new Point(longitude, latitude) { SRID = 4326 } },
+        Position = new TrikePosition
+        {
+            FromStopId = "north",
+            ToStopId = "north",
+            LegStartedAt = DateTimeOffset.UnixEpoch,
+            LegCount = 0,
+            Point = new Point(longitude, latitude) { SRID = 4326 },
+        },
     };
 
     private static string IdOf(JsonNode? trike) => trike!["id"]!.GetValue<string>();

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using TrikeGo.Application;
 using TrikeGo.Domain;
 
 namespace TrikeGo.Infrastructure.Data;
@@ -14,7 +13,8 @@ public sealed class CityFiles(string folder)
     };
 
     public City ReadCity() => new(
-        [.. Read<StopsFile>("stops.json").Stops.Select(stop => new Stop(stop.Id, stop.Name, new GeoPoint(stop.Latitude, stop.Longitude)))]);
+        [.. Read<StopsFile>("stops.json").Stops.Select(stop => new Stop(stop.Id, stop.Name, new GeoPoint(stop.Latitude, stop.Longitude)))],
+        []);
 
     public IReadOnlyList<TrikeEntry> ReadFleet() => Read<FleetFile>("fleet.json").Trikes;
 
