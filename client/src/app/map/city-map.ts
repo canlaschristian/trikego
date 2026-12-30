@@ -80,11 +80,14 @@ export class CityMap {
     this.resized();
     this.map.invalidateSize();
     if (!untracked(this.movedByVisitor)) {
-      const signs = this.host.clientHeight - this.sign().nativeElement.offsetTop;
+      const height = this.host.clientHeight;
+      const below = height - this.sign().nativeElement.offsetTop + GAP + TRIKE / 2;
+      // On a very low map the spaces above and below shrink, so that half of the height is left for the city.
+      const part = Math.min(1, height / 2 / (SPACE + below));
       this.map.fitBounds(CITY, {
         animate: false,
-        paddingTopLeft: [SPACE, SPACE],
-        paddingBottomRight: [SPACE, signs + GAP + TRIKE / 2],
+        paddingTopLeft: [SPACE, SPACE * part],
+        paddingBottomRight: [SPACE, below * part],
       });
       // This move was the app's own.
       this.movedByVisitor.set(false);

@@ -66,10 +66,10 @@ const atRest = async (page: Page) => {
 };
 
 /** Opens the page once more, now with trikes that stand where the test wants them. The server is not asked for them. */
-const openWith = async (page: Page, trikes: () => Trike[]) => {
-  await page.route('**/api/map/trikes', (route) => route.fulfill({ json: trikes() }));
+const openWith = async (page: Page, trikes: () => Trike[] | Promise<Trike[]>) => {
+  await page.route('**/api/map/trikes', async (route) => route.fulfill({ json: await trikes() }));
   await page.reload();
-  await expect(map(page).getByRole('img', { name: /trike$/i })).toHaveCount(trikes().length);
+  await expect(map(page).getByRole('img', { name: /trike$/i })).toHaveCount((await trikes()).length);
 };
 
 /** The place of a trike in every frame of the next seconds. */
@@ -311,6 +311,23 @@ test('LOOK-5 on an upright tablet three trikes side by side at any stop are in t
   }
 });
 
+test('LOOK-5 on a small phone held sideways the whole city is in the first view, and not only as a dot', async ({ page }) => {
+  // What the bars of a browser leave of 568 x 320 and of 640 x 360 px.
+  for (const viewport of [{ width: 568, height: 232 }, { width: 640, height: 280 }]) {
+    await page.setViewportSize(viewport);
+    await page.reload();
+    await expect(onTheMap(page, 'E-trike')).toHaveCount(4);
+
+    const mapBox = await box(map(page));
+    for (const name of STOPS) {
+      expect(inside(await box(onTheMap(page, name)), mapBox), `${name} at ${viewport.width} px`).toBe(true);
+    }
+    // The two ends of the city lie at least a third of the height apart.
+    const [north, south] = await Promise.all(LONG_PAIR.map(async (name) => middle(await box(onTheMap(page, name)))));
+    expect(south.y - north.y, `the city at ${viewport.width} px`).toBeGreaterThan((mapBox.bottom - mapBox.top) / 3);
+  }
+});
+
 test('LOOK-7 a driving trike lies with its middle on its point', async ({ page }) => {
   await openWith(page, () => [{ id: '1', type: 'regular', point: between(0.5) }]);
 
@@ -346,12 +363,20 @@ test('M2b-1 with centre and zoom unchanged, one trike, followed by its id, moves
 
 test('LOOK-6 a trike glides evenly to its next point and is there after 3 seconds', async ({ page }) => {
   let point = between(0.25);
-  await openWith(page, () => [{ id: '1', type: 'regular', point }]);
+  let delay = 0;
+  await openWith(page, async () => {
+    const answer = [{ id: '1', type: 'regular', point }];
+    const wait = delay;
+    delay = 0;
+    await new Promise((done) => setTimeout(done, wait));
+    return answer;
+  });
   const trike = onTheMap(page, 'Regular trike');
   const start = middle(await box(trike));
 
-  point = between(0.75);
-  const frames = await record(trike, 7);
+  // The answer with the new point comes late. So the one after it, with the same point, comes while the trike still glides.
+  [point, delay] = [between(0.75), 500];
+  const frames = await record(trike, 7.5);
 
   const way = distance(start, frames.at(-1)!);
   expect(way).toBeGreaterThan(100);
@@ -404,7 +429,11 @@ test('LOOK-6 when the map zooms, a gliding trike is at its point at once', async
 
   point = between(0.5);
   await expect.poll(async () => distance(start, middle(await box(trike)))).toBeGreaterThan(5);
+  const stop = onTheMap(page, BATTERY_STOP);
+  const before = middle(await box(stop));
   await map(page).getByRole('button', { name: 'Zoom out' }).click();
+  // The map starts to zoom only a moment after the click.
+  await expect.poll(async () => distance(before, middle(await box(stop)))).toBeGreaterThan(5);
   await atRest(page);
 
   // Otherwise the rest of its way, still as long as before the zoom, would now lead right across the city.
