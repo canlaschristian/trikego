@@ -1,8 +1,10 @@
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NetTopologySuite.Geometries;
 using TrikeGo.Application.Fleet;
+using TrikeGo.Domain;
 using TrikeGo.Infrastructure;
 using TrikeGo.Infrastructure.Data;
 using Xunit;
@@ -110,6 +112,27 @@ public sealed class SeedTests(PostGisServer database) : IAsyncLifetime
         await SeedAsync();
 
         await AssertFirstLegsAsync();
+    }
+
+    [Fact(DisplayName = "MOVE-3 After the seed the six roaming trikes set off with the first step of the loop, and only they")]
+    public async Task The_roaming_trikes_set_off_with_the_first_step()
+    {
+        await SeedAsync();
+
+        await InDatabaseAsync(async db =>
+        {
+            var loop = new MoveTrikes(db, _services.GetRequiredService<City>(), NullLogger<MoveTrikes>.Instance);
+            await loop.HandleAsync(new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), TestContext.Current.CancellationToken);
+
+            var underWay = await db.TrikePositions
+                .Where(position => position.FromStopId != position.ToStopId)
+                .Select(position => position.Driver.BodyNumber)
+                .Order()
+                .ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(
+                ReadFile("fleet", "trikes").Where(trike => (bool)trike["simulated"]! && !(bool)trike["stationed"]!).Select(trike => (int)trike["bodyNumber"]!),
+                underWay);
+        });
     }
 
     [Fact(DisplayName = "MOVE-1 A database of M2a, whose trikes had no legs, gets twelve trikes with a leg")]
