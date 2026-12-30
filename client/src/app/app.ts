@@ -12,5 +12,5 @@ import { StartPage } from './start/start-page';
 export class App {
   private readonly city = inject(CityData);
   protected readonly stops = computed(() => (this.city.stops.hasValue() ? this.city.stops.value() : []));
-  protected readonly trikes = computed(() => (this.city.trikes.hasValue() ? this.city.trikes.value() : []));
+  protected readonly trikes = this.city.lastTrikes;
 }

@@ -298,6 +298,19 @@ test('LOOK-5 every place on the stored routes is in the first view, and none lie
   expect(boxes.filter((trike) => covered.some((sign) => overlap(trike, sign)))).toEqual([]);
 });
 
+test('LOOK-5 on an upright tablet three trikes side by side at any stop are in the first view', async ({ page }) => {
+  // There the city fills the map from side to side.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const stops: { id: string }[] = data('stops').stops;
+  await openWith(page, () => stops.flatMap(({ id }) =>
+    [1, 2, 3].map((number) => ({ id: `${id}-${number}`, type: 'regular', point: pointOf(id) }))));
+
+  const mapBox = await box(map(page));
+  for (const trike of await onTheMap(page, 'Regular trike').all()) {
+    expect(inside(await box(trike), mapBox), `${await trike.getAttribute('id')}`).toBe(true);
+  }
+});
+
 test('LOOK-7 a driving trike lies with its middle on its point', async ({ page }) => {
   await openWith(page, () => [{ id: '1', type: 'regular', point: between(0.5) }]);
 
@@ -361,6 +374,26 @@ test('LOOK-6 for a visitor who wants less motion a trike jumps to its next point
 
   expect(distance(start, frames.at(-1)!)).toBeGreaterThan(100);
   expect(new Set(frames.map(({ x, y }) => `${x} ${y}`)).size).toBe(2);
+});
+
+test('LOOK-6 a trike that has not moved does not glide when the stops come after it', async ({ page }) => {
+  let sendStops = () => {};
+  const wait = new Promise<void>((done) => { sendStops = done; });
+  await page.route('**/api/stops', async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await openWith(page, () => [{ id: '1', type: 'regular', point: pointOf(BATTERY_STOP) }]);
+  const trike = onTheMap(page, 'Regular trike');
+  const start = middle(await box(trike));
+
+  const recording = record(trike, 2);
+  sendStops();
+  const frames = await recording;
+
+  // Now that the page knows the stop, the trike stands above it.
+  expect(distance(start, frames.at(-1)!)).toBeGreaterThan(10);
+  expect(new Set(frames.map(({ x, y }) => `${x} ${y}`)).size).toBeLessThanOrEqual(2);
 });
 
 test('LOOK-6 when the map zooms, a gliding trike is at its point at once', async ({ page }) => {

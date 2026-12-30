@@ -25,10 +25,35 @@ const SHAPES: Record<Trike['type'], string> = {
     </g>`,
 };
 
-export function trikeElement(type: Trike['type']): HTMLElement {
-  const trike = image(type === 'e-trike' ? 'E-trike' : 'Regular trike', 'size-full');
+export function trikeElement({ id, type }: Trike): HTMLElement {
+  const trike = image(
+    type === 'e-trike' ? 'E-trike' : 'Regular trike',
+    'relative size-full transition-transform duration-glide ease-linear motion-reduce:transition-none',
+  );
+  trike.id = `trike-${id}`;
   trike.innerHTML = `<svg aria-hidden="true" viewBox="0 0 28 28" class="fill-body stroke-panel">${SHAPES[type]}</svg>`;
   return trike;
+}
+
+/**
+ * Lets a picture glide from where it is now to where `move` puts it (LOOK-6). It is moved there at
+ * once and set back by the same way. This rest of the way then shrinks to nothing.
+ */
+export function glide(picture: HTMLElement, move: () => void): void {
+  const before = picture.getBoundingClientRect();
+  picture.style.transition = 'none';
+  move();
+  const after = picture.getBoundingClientRect();
+  picture.style.translate = `${before.left - after.left}px ${before.top - after.top}px`;
+  // A glide starts only at a place that the browser has worked out, and asking for it makes it do so.
+  picture.getBoundingClientRect();
+  picture.style.transition = '';
+  picture.style.translate = '0px 0px';
+}
+
+/** Puts a gliding picture at the end of its way at once. */
+export function endGlide(picture: HTMLElement): void {
+  picture.getAnimations().forEach((way) => way.finish());
 }
 
 /** The dot of a stop, and in it the name, which the map puts beside the dot where there is room. */

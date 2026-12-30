@@ -18,4 +18,6 @@
 
   --radius-box: 0.5rem;
   --radius-dot: 50%;
+
+  --transition-duration-glide: 3s;
 }
