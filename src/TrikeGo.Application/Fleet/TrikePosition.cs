@@ -1,4 +1,5 @@
 using NetTopologySuite.Geometries;
+using TrikeGo.Domain;
 
 namespace TrikeGo.Application.Fleet;
 
@@ -24,4 +25,6 @@ public sealed class TrikePosition
 
     /// <summary>X is longitude, Y is latitude.</summary>
     public required Point Point { get; set; }
+
+    public static Point ToPoint(GeoPoint place) => new(place.Longitude, place.Latitude) { SRID = 4326 };
 }

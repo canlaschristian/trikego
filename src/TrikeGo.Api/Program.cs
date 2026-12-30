@@ -5,6 +5,7 @@ using Serilog;
 using TrikeGo.Api;
 using TrikeGo.Api.Health;
 using TrikeGo.Application.About;
+using TrikeGo.Application.Fleet;
 using TrikeGo.Application.Map;
 using TrikeGo.Application.Stops;
 using TrikeGo.Infrastructure;
@@ -26,14 +27,18 @@ builder.Services.AddCityData(dataFolder);
 builder.Services.AddScoped<GetAbout>();
 builder.Services.AddScoped<GetStops>();
 builder.Services.AddScoped<GetTrikes>();
+builder.Services.AddScoped<MoveTrikes>();
+builder.Services.AddSingleton(TimeProvider.System);
+// Registered twice, so that a test can ask for the loop and call its step.
 builder.Services.AddSingleton<BackgroundLoop>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<BackgroundLoop>());
 // The answer must be there after 5 seconds; one of them is for everything around the check.
 builder.Services.AddHealthChecks()
     .AddCheck("database", new DatabaseHealthCheck(connectionString), timeout: TimeSpan.FromSeconds(4));
 
 var app = builder.Build();
 
-// The database is brought up to date and has its trikes before the first request is answered.
+// The database is brought up to date and has its trikes before the loop starts and the first request is answered.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();

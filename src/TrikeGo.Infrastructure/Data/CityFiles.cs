@@ -14,7 +14,8 @@ public sealed class CityFiles(string folder)
 
     public City ReadCity() => new(
         [.. Read<StopsFile>("stops.json").Stops.Select(stop => new Stop(stop.Id, stop.Name, new GeoPoint(stop.Latitude, stop.Longitude)))],
-        []);
+        [.. Read<RoutesFile>("routes.json").Routes.Select(route => new Route(
+            route.From, route.To, route.Metres, [.. route.Line.Select(point => new GeoPoint(point[1], point[0]))]))]);
 
     public IReadOnlyList<TrikeEntry> ReadFleet() => Read<FleetFile>("fleet.json").Trikes;
 
@@ -24,6 +25,11 @@ public sealed class CityFiles(string folder)
     private sealed record StopsFile(StopEntry[] Stops);
 
     private sealed record StopEntry(string Id, string Name, double Latitude, double Longitude);
+
+    private sealed record RoutesFile(RouteEntry[] Routes);
+
+    /// <summary>Each point of the line is longitude and latitude, in this order.</summary>
+    private sealed record RouteEntry(string From, string To, int Metres, double[][] Line);
 
     private sealed record FleetFile(TrikeEntry[] Trikes);
 }
