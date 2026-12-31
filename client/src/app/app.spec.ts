@@ -278,4 +278,56 @@ describe('App', () => {
     await expect.poll(() => button('Sign out')).toBeDefined();
     expect(document.activeElement).toBe(page().querySelector('h1'));
   });
+
+  it('LOOK-4 after "Try again" the heading gets the focus as soon as the notice is gone', async () => {
+    const tryAgain = () => {
+      button('Try again')!.focus();
+      button('Try again')!.click();
+      fixture.detectChanges();
+    };
+    answer('/api/map/trikes', null);
+    await fixture.whenStable();
+
+    // The answer takes a moment. Until then the notice stays, and so does the focus.
+    tryAgain();
+    await new Promise((later) => setTimeout(later, 50));
+    expect(document.activeElement).toBe(button('Try again'));
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+    expect(notice()).toBeNull();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+
+    await expect.poll(() => button('Sign in as passenger')!.getAttribute('aria-disabled')).toBe('false');
+    button('Sign in as passenger')!.click();
+    api.expectOne('/api/auth/login').flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await expect.poll(() => button('Try again')?.getAttribute('aria-disabled')).toBe('false');
+
+    // The notice goes away before the answer comes.
+    tryAgain();
+    expect(notice()).toBeNull();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+  });
+
+  it('LOOK-4 the heading also gets the focus when its button goes away without a press, but never takes it from the map', async () => {
+    const ask = async (person: Person | null) => {
+      vi.advanceTimersByTime(15_000);
+      fixture.detectChanges();
+      answer('/api/map/trikes', trikes);
+      api.expectOne('/api/auth/me').flush(person, person ? {} : { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+    };
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    button('Sign in as passenger')!.focus();
+    await ask({ id: '1', name: 'Ana S.', role: 'passenger' });
+    expect(button('Sign out')).toBeDefined();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+
+    button('Sign out')!.focus();
+    (map() as HTMLElement).focus();
+    await ask(null);
+    expect(button('Sign in as passenger')).toBeDefined();
+    expect(document.activeElement).toBe(map());
+  });
 });

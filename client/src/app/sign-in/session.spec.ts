@@ -123,6 +123,19 @@ describe('Session', () => {
     expect(session.failed()).toBeUndefined();
   });
 
+  it('M3a-3 keeps a sign-out that has failed as long as the same person is signed in', async () => {
+    await answer(ana);
+    const signedOut = session.signOut();
+    api.expectOne({ method: 'POST', url: '/api/auth/logout' }).flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await signedOut;
+
+    wait(15_000);
+    // Every answer of a server is a new object.
+    await answer({ ...ana });
+
+    expect(session.failed()).toBeDefined();
+  });
+
   it('ACCESS-4 forgets a sign-in that has failed once somebody is signed in', async () => {
     await answer(nobody);
     const signedIn = session.signIn('passenger1', 'a password');

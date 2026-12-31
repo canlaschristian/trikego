@@ -142,6 +142,33 @@ public sealed class SignInTests(PostGisServer database) : IAsyncLifetime
         await AssertRefusalAsync(signedOut, HttpStatusCode.Unauthorized, "not-signed-in");
     }
 
+    [Fact(DisplayName = "ACCESS-6 A cookie that cannot be read any more counts as nobody")]
+    public async Task A_cookie_that_cannot_be_read_counts_as_nobody()
+    {
+        // Like after "docker compose down", which deletes the keys.
+        using var browser = _server.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        browser.DefaultRequestHeaders.Add(HeaderNames.Cookie, "trikego=unreadable");
+
+        using var me = await GetAsync(browser, "/api/auth/me");
+        using var signedOut = await SignOutAsync(browser);
+
+        Assert.Equal(HttpStatusCode.NoContent, me.StatusCode);
+        await AssertRefusalAsync(signedOut, HttpStatusCode.Unauthorized, "not-signed-in");
+    }
+
+    [Fact(DisplayName = "M3a-3 GET /api/auth/me names nobody when the account is gone")]
+    public async Task Nobody_is_signed_in_when_the_account_is_gone()
+    {
+        using var browser = _server.CreateClient();
+        using var signedIn = await browser.SignInAsync("passenger1");
+        await _server.InDatabaseAsync(db => db.Users.Where(account => account.UserName == "passenger1")
+            .ExecuteDeleteAsync(TestContext.Current.CancellationToken));
+
+        using var me = await GetAsync(browser, "/api/auth/me");
+
+        Assert.Equal(HttpStatusCode.NoContent, me.StatusCode);
+    }
+
     // A form on another website can send its text only as text/plain or like a form, never as JSON.
     [Theory(DisplayName = "ACCESS-2 A sign-in that cannot be read is refused with a code")]
     [InlineData("{}", "application/json", HttpStatusCode.BadRequest)]

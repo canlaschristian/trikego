@@ -33,13 +33,17 @@ describe('Start page', () => {
     return api.expectOne({ method: 'GET', url: '/api/auth/me' });
   };
 
-  beforeEach(async () => {
-    // Only the timer with which the page asks again is fake. Angular's own ones go on.
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const open = () => {
     TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StartPage);
     fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    // Only the timer with which the page asks again is fake. Angular's own ones go on.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    open();
     api.expectOne('/api/stops').flush([]);
     api.expectOne('/api/map/trikes').flush([]);
     // Nobody is signed in.
@@ -64,6 +68,15 @@ describe('Start page', () => {
     await fixture.whenStable();
 
     expect(page().textContent).not.toContain('One moment');
+  });
+
+  it('LOOK-2 heading and main button are there before any answer has come', () => {
+    TestBed.resetTestingModule();
+    open();
+
+    expect(heading()).toBe('Book a tricycle in Dagupan');
+    expect(button('Sign in as passenger')).toBeDefined();
+    expect(page().textContent).toContain('One moment');
   });
 
   it('M1-6 shows an error with "Try again" when the call fails', async () => {
@@ -169,6 +182,18 @@ describe('Start page', () => {
       expect(page().textContent).not.toContain('That did not work');
     });
 
+    it('ACCESS-4 the notice goes away by itself once the answer who is signed in comes', async () => {
+      askAgain().flush(null, failure);
+      await fixture.whenStable();
+      expect(page().textContent).toContain('That did not work');
+
+      askAgain().flush(ana);
+      await fixture.whenStable();
+
+      expect(page().textContent).toContain('Signed in as Ana S.');
+      expect(page().textContent).not.toContain('That did not work');
+    });
+
     it('ACCESS-4 does not say "One moment" while it asks again who is signed in', async () => {
       askAgain();
 
@@ -183,6 +208,21 @@ describe('Start page', () => {
       button('Sign out')!.click();
 
       expect(button('Sign out')!.getAttribute('aria-disabled')).toBe('true');
+      api.expectNone('/api/auth/logout');
+      await press('Sign out');
+      command('/api/auth/logout');
+    });
+
+    it('LOOK-2 the buttons rest until half a second after the answer, also when it is slow', async () => {
+      await press('Sign in as passenger');
+      await new Promise((later) => setTimeout(later, 600));
+      button('Sign in as passenger')!.click();
+      // A second sign-in would fail this line.
+      command('/api/auth/login').flush(ana);
+      await expect.poll(() => button('Sign out')).toBeDefined();
+
+      button('Sign out')!.click();
+
       api.expectNone('/api/auth/logout');
       await press('Sign out');
       command('/api/auth/logout');
