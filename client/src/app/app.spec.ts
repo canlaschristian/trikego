@@ -241,6 +241,8 @@ describe('App', () => {
     await fifteenSecondsLater(edgar);
 
     expect(heading()).toBe('You are now signed in as Edgar P.');
+    // Nobody has pressed a button, so the page leads keyboard and screen reader to the message.
+    expect(document.activeElement).toBe(page().querySelector('h1'));
     expect(page().textContent).not.toContain('Ana S.');
     expect(map()).toBe(before);
 
