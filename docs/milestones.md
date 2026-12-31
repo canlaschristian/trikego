@@ -213,7 +213,7 @@ P1 · M · needs M3b · **Not Started**
 - **Objective:** A visitor creates an account of their own and signs in with it again later.
 - **Scope:** In: registration for passengers, a form to sign in with name and password. The buttons for the seeded accounts stay. Not in: accounts for drivers (each needs a trike), e-mail, changing or resetting a password, deleting an account.
 - **Tasks:**
-  1. **Rules:** what a name and a password may look like, with their numbers, codes and page states, in the spec first.
+  1. **Rules:** what a name and a password may look like, with their numbers, codes and page states, in the spec first. PostgreSQL cannot store the character NUL, so today a name with it gives 500 instead of a refusal (tried).
   2. **`POST /api/auth/register`:** creates the account of a passenger and signs in with it; refusals with a code (`ACCESS-5`).
   3. **Pages:** create an account, sign in with it; both reached from the start page.
   4. **README:** where the accounts are kept, how to delete them, and not to take a password that is used elsewhere.
@@ -226,7 +226,7 @@ P1 · M · needs M3b · **Not Started**
   - [ ] The database holds no password in readable form.
   - [ ] Component test: a refusal stands at its field, and what the visitor typed stays, except the password.
 - **Done when:** nothing on top.
-- **Risks:** People type their real name and a password they use elsewhere; the page asks them not to. On the internet anybody could create accounts without end, so M10a switches registration off.
+- **Risks:** People type their real name and a password they use elsewhere; the page asks them not to. On the internet anybody could create accounts without end, so M10a switches registration off. A cookie can outlive its account for up to a day; so far only `GET /api/auth/me` notices that, and before rides belong to accounts (M4a) every route has to.
 
 ### M4a Book a trike: one winner
 

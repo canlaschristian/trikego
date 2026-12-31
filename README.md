@@ -12,7 +12,7 @@ You need Git and Docker with Compose, for example [Docker Desktop](https://www.d
 docker compose up --build
 ```
 
-Then open <http://localhost:8080>. The first start downloads about 800 MB. Its log shows one error about `__EFMigrationsHistory`, which is normal: the app asks for this table before it creates it.
+Then open <http://localhost:8080>. The first start downloads about 800 MB. Its log shows one error about `__EFMigrationsHistory`, which is normal: the app asks for this table before it creates it. Two warnings about keys are normal too: the keys of the sign-in cookies stay in the container on purpose.
 
 | If you want to | then |
 |---|---|
