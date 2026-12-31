@@ -12,7 +12,7 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 |---|---|---|---|---|
 | Q1 | What is the project for, and what should it show most? | Portfolio project that shows server and pages alike. Invented people, invented money | M0 | Default, chosen on 2026-12-28 |
 | Q2 | Which city and tariff? | Dagupan, Ordinance 2355-2025, special hire | M2a | Default, chosen on 2026-12-29 |
-| Q3 | How is the extra kilometre charged? | PHP 10 per completed kilometre and ride, not per person | M3b | |
+| Q3 | How is the extra kilometre charged? | PHP 10 per completed kilometre and ride, not per person | M3b | Default, chosen on 2027-01-01 |
 | Q4 | Fixed stops or free pins? | Twelve named stops with stored routes | M2a | Default, chosen on 2026-12-29 |
 | Q5 | Who moves a signed-in driver's trike? | The server. No GPS | M2b | Default, chosen on 2026-12-30 |
 | Q6 | Cookie or JWT for sign-in? | Cookie | M3a | Default, chosen on 2026-12-31 |
@@ -30,7 +30,7 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Number | Value | Origin |
 |---|---|---|
 | First 2 km, whole ride, for 1, 2, 3, 4 people | PHP 30, 50, 60, 80 | Tariff (Q2) |
-| Each completed extra kilometre, whole ride | PHP 10 | Tariff, reading to be confirmed (Q3) |
+| Each completed extra kilometre, whole ride | PHP 10 | Tariff. It does not say whether per ride or per person (Q3) |
 | Night rate | 10% more from 21:00 to before 05:00 city time | Tariff. There it is optional and at most 10%; the app always adds it |
 | City time zone | Asia/Manila, shown as "Dagupan time" | Q2 |
 | People per ride | 1 to 4 | Tariff |
@@ -228,7 +228,7 @@ From M4d on the look test reads this table as the access test reads section 5: a
 
 ## 7. Worked examples
 
-**Not signed off yet.** Before M3b the owner compares the tariff in section 2 with page 3 of the [ordinance](https://sp.dagupan.gov.ph/wp-content/uploads/2026/01/O2355-2025.pdf), a scan that only the audit has read so far. The second list there, "Special Hire", is the right one, because it covers rides "by passenger request". Then the owner writes "Signed off" here. The tests use exactly these examples.
+**Signed off** by the owner on 2026-12-31, after comparing the tariff in section 2 with page 3 of the [ordinance](https://sp.dagupan.gov.ph/wp-content/uploads/2026/01/O2355-2025.pdf#page=3), a scan. The second list there, "Special Hire", is the right one, because it covers rides "by passenger request". The tests use exactly these examples.
 
 **Fares** (checked by two independent calculations)
 
@@ -248,8 +248,6 @@ From M4d on the look test reads this table as the access test reads section 5: a
 | 3,900 m | 2 | 23:30 | 50 | 10 | 6 | **66** |
 | 5,000 m | 4 | 04:59 | 80 | 30 | 11 | **121** |
 | 5,000 m | 4 | 05:00 | 80 | 30 | 0 | **110** |
-
-If Q3 is answered "per person", `FARE-1` and its row in section 2 charge PHP 10 per person for each completed extra kilometre. 5,000 m by day then cost PHP 110 for two people instead of 80, and PHP 200 for four instead of 110. This table is recalculated.
 
 **Battery**
 
