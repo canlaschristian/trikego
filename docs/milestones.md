@@ -14,7 +14,7 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 | [M1](#m1-one-command) | One command | P0 | L | M0 (machine and repository only) | One command starts a page | Verified Complete |
 | [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Verified Complete |
 | [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Partially Complete |
-| [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Not Started |
+| [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Partially Complete |
 | [M3b](#m3b-see-a-price) | See a price | P0 | M | M3a, Q3, approved examples | Price for any trip | Not Started |
 | [M3c](#m3c-accounts-for-visitors) | Accounts for visitors | P1 | M | M3b | A visitor comes back with an account of their own | Not Started |
 | [M4a](#m4a-book-a-trike-one-winner) | Book a trike: one winner | P0 | L | M3b | The race test | Not Started |
@@ -162,7 +162,7 @@ P0 · M · needs M2a, Q5 · **Partially Complete**: ADR 1 is missing
 
 ### M3a Sign-in and access
 
-P0 · M · needs M2b, Q6, Q7, Q8 · **Not Started**
+P0 · M · needs M2b, Q6, Q7, Q8 · **Partially Complete**: ADR 2 is missing
 
 - **Objective:** Nobody reaches a route that the spec does not open to them, and a visitor is signed in with one click.
 - **Scope:** In: accounts, cookie, passenger button, sign-out, the access test. The server also knows the driver role; its buttons follow in M7a, when a person can drive. Not in: registration (M3c), admin.
@@ -176,11 +176,11 @@ P0 · M · needs M2b, Q6, Q7, Q8 · **Not Started**
 - **Deliverables:** sign-in, access test, ADR 2.
 - **Tests:** server tests; browser test 1 again without a cookie; component test for the changed person.
 - **Accepted when:**
-  - [ ] The access test passes; it turns red for a route without a row and for a row without a route (both tried once).
-  - [ ] In a fresh browser without a cookie, start page, scripts and a deep link open, and browser test 1 still passes.
-  - [ ] Sign-in with a wrong password gives 401; the cookie has the properties of task 2; after signing out, `POST /api/auth/logout` gives 401 and `GET /api/auth/me` 204.
-  - [ ] When `driver1` signs in through the login route in the same browser, the passenger's tab says so.
-  - [ ] With `Demo__SeedAccounts` off and an empty database, every published account gets 401.
+  - [x] The access test passes; it turns red for a route without a row and for a row without a route (both tried once).
+  - [x] In a fresh browser without a cookie, start page, scripts and a deep link open, and browser test 1 still passes.
+  - [x] Sign-in with a wrong password gives 401; the cookie has the properties of task 2; after signing out, `POST /api/auth/logout` gives 401 and `GET /api/auth/me` 204.
+  - [x] When `driver1` signs in through the login route in the same browser, the passenger's tab says so.
+  - [x] With `Demo__SeedAccounts` off and an empty database, every published account gets 401.
   - [ ] ADR 2 names the rejected option and the test that proves the choice.
 - **Done when:** nothing on top.
 - **Risks:** The middleware order can lock out the start page; the second point catches it.
