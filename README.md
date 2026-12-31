@@ -2,7 +2,7 @@
 
 A demo of a ride-hailing app for tricycles, the motorcycles with a sidecar that serve as taxis in many towns of the Philippines. This is a portfolio project: the people and rides in it are invented.
 
-**Under construction.** So far one command starts the database and the app, and the start page shows a map of Dagupan with twelve stops and ten trikes. Six of them drive from stop to stop by themselves, the other four wait at theirs. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
+**Under construction.** So far one command starts the database and the app, and the start page shows a map of Dagupan with twelve stops and ten trikes. Six of them drive from stop to stop by themselves, the other four wait at theirs. One click signs you in as a passenger, but there is nothing to book yet. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
 
 ## Start
 
