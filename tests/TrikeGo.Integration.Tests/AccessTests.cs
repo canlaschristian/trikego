@@ -73,7 +73,8 @@ public sealed partial class AccessTests(PostGisServer database) : IAsyncLifetime
             }
         }
 
-        Assert.Empty(faults);
+        // Assert.Empty would cut the text off.
+        Assert.True(faults.Count == 0, string.Join(Environment.NewLine, faults));
     }
 
     [Fact(DisplayName = "M3a-1, ACCESS-1 The rows that name no single route hold for nobody, a passenger and a driver")]
@@ -99,7 +100,7 @@ public sealed partial class AccessTests(PostGisServer database) : IAsyncLifetime
             }
         }
 
-        Assert.Empty(faults);
+        Assert.True(faults.Count == 0, string.Join(Environment.NewLine, faults));
     }
 
     // The spec names this route below the table, because it exists only in Development mode.
