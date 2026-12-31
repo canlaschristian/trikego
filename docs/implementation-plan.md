@@ -33,8 +33,8 @@ TrikeGo is a portfolio project: a ride-hailing app for tricycles, regular and el
 | Battery rule of the e-trike | 7.8 km accepted, 7.7 km refused, with the reason on the page | M6 |
 | Page design: every page state in one look, on phone and computer, the next step always in view | The look test opens every page state with an example answer and measures it at two sizes. Permanent counter-test: with the styles switched off, the same checks report faults | M4d |
 
-**In v1.0:** moving map without sign-in, one-click sign-in for two roles, price before booking, booking, simulated and human drivers, offers with a countdown, live ride page, cancel with fee, receipt, "why this driver", test request, one look for phone and computer.
-**Not in v1.0:** admin page, registration, free pins, GPS, ratings, wallet, promo, peak price, dark look, public hosting. The complete list with reasons is in [milestones](milestones.md#after-v10) and in the [review of the original plan](audit/2026-12-27-original-plan-review.md#4-every-other-original-requirement).
+**In v1.0:** moving map without sign-in, one-click sign-in for two roles, accounts that passengers create themselves, price before booking, booking, simulated and human drivers, offers with a countdown, live ride page, cancel with fee, receipt, "why this driver", test request, one look for phone and computer.
+**Not in v1.0:** admin page, free pins, GPS, ratings, wallet, promo, peak price, dark look, public hosting. The complete list with reasons is in [milestones](milestones.md#after-v10) and in the [review of the original plan](audit/2026-12-27-original-plan-review.md#4-every-other-original-requirement).
 
 ## 3. Technology
 

@@ -4,7 +4,7 @@ This is the only roadmap. Rules and numbers are in the [specification](spec.md),
 
 How far the work is stands in the column "Status" below. This plan replaces the eleven original milestones; where each of them went is in the [review of the original plan](audit/2026-12-27-original-plan-review.md). Codes such as S2, T15 or PLAN 209 point into the [audit](audit/2026-12-27-plan-audit.md), which is not in the public repository (Q11).
 
-**M4d was added after the audit**, when the owner made page design a showpiece (Q10): [reasons, cost and alternatives](audit/2026-12-28-page-design.md). The audit therefore still counts 17 entries, 16 and 21 sessions, and four showpieces.
+**M4d was added after the audit**, when the owner made page design a showpiece (Q10): [reasons, cost and alternatives](audit/2026-12-28-page-design.md). The audit therefore still counts 17 entries, 16 and 21 sessions, and four showpieces. **M3c was added on 2026-12-31**, when the owner decided that visitors can register (Q7).
 
 ## Overview
 
@@ -16,6 +16,7 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 | [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Partially Complete |
 | [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Not Started |
 | [M3b](#m3b-see-a-price) | See a price | P0 | M | M3a, Q3, approved examples | Price for any trip | Not Started |
+| [M3c](#m3c-accounts-for-visitors) | Accounts for visitors | P1 | M | M3b | A visitor comes back with an account of their own | Not Started |
 | [M4a](#m4a-book-a-trike-one-winner) | Book a trike: one winner | P0 | L | M3b | The race test | Not Started |
 | [M4b](#m4b-the-ride-runs) | The ride runs | P0 | L | M4a, Q9 | A ride as plain text | Not Started |
 | [M4c](#m4c-passenger-ride-page) | Passenger ride page | P0 | M | M4b | **First complete ride in the browser** | Not Started |
@@ -29,12 +30,12 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 | [M10a](#m10a-private-trial-on-the-internet) | Private trial on the internet | P2 | M | M9, Q13 | - | Not Started |
 | [M10b](#m10b-open-to-visitors) | Open to visitors | P2 | L | M10a, test request of M7b | Public link | Not Started |
 
-The entries follow one after the other: M0 > M1 > M2a > M2b > M3a > M3b > M4a > M4b > M4c > M4d > M5 > M6 (v0.5) > M7a > M7b > M8 > M9 (v1.0) > M10a > M10b.
+The entries follow one after the other: M0 > M1 > M2a > M2b > M3a > M3b > M3c > M4a > M4b > M4c > M4d > M5 > M6 (v0.5) > M7a > M7b > M8 > M9 (v1.0) > M10a > M10b.
 
 - **Before the MVP:** M0 to M9. **Before a public site:** M10a and M10b, both optional. **After v1.0:** the [list at the end](#after-v10).
 - **Status** is one of Verified Complete, Partially Complete, Not Started, Needs Revision, Blocked. "Verified Complete" is written in the entry's own pull request and counts once that is merged, `main` is green and the tag is set.
 - **Priority:** P0 = without it no ride works. P1 = needed for v1.0. P2 = valuable, not needed for v1.0. P3 = later.
-- **Size:** S = half a working session with the coding agent, M = one, L = two, XL = must be split. By these sizes M6 is reached after 18 sessions and M9 after 23, without any reserve. That is a judgement, not a promise, so there are no dates.
+- **Size:** S = half a working session with the coding agent, M = one, L = two, XL = must be split. By these sizes M6 is reached after 19 sessions and M9 after 24, without any reserve. That is a judgement, not a promise, so there are no dates.
 - An entry of size L names the place where it can be cut into two sessions, each with its own branch and pull request.
 
 ## Definition of Done for every entry
@@ -164,7 +165,7 @@ P0 · M · needs M2a, Q5 · **Partially Complete**: ADR 1 is missing
 P0 · M · needs M2b, Q6, Q7, Q8 · **Not Started**
 
 - **Objective:** Nobody reaches a route that the spec does not open to them, and a visitor is signed in with one click.
-- **Scope:** In: accounts, cookie, passenger button, sign-out, the access test. The server also knows the driver role; its buttons follow in M7a, when a person can drive. Not in: registration, admin.
+- **Scope:** In: accounts, cookie, passenger button, sign-out, the access test. The server also knows the driver role; its buttons follow in M7a, when a person can drive. Not in: registration (M3c), admin.
 - **Tasks:**
   1. **Accounts:** ASP.NET Core Identity; seeded accounts of spec section 8, only with `Demo__SeedAccounts`.
   2. **Cookie:** own name, HttpOnly, SameSite=Strict, Secure on HTTPS; 401 and 403 instead of redirects; login, logout, `me`.
@@ -182,7 +183,7 @@ P0 · M · needs M2b, Q6, Q7, Q8 · **Not Started**
   - [ ] With `Demo__SeedAccounts` off and an empty database, every published account gets 401.
   - [ ] ADR 2 names the rejected option and the test that proves the choice.
 - **Done when:** nothing on top.
-- **Risks:** If the owner chooses JWT, this entry needs a second session and M5 grows. The middleware order can lock out the start page; the second point catches it.
+- **Risks:** The middleware order can lock out the start page; the second point catches it.
 
 ### M3b See a price
 
@@ -204,6 +205,28 @@ P0 · M · needs M3a, Q3, the owner's approval of the worked examples · **Not S
   - [ ] Component test: signing in as passenger leads to `/book`; list and map click set the same two stops; the third click starts again with the pickup.
 - **Done when:** nothing on top.
 - **Risks:** The ordinance does not say clearly whether the extra kilometre is per person (Q3). Another answer multiplies the extra kilometres by the number of people: `FARE-1`, its row in section 2 of the spec and the examples change together.
+
+### M3c Accounts for visitors
+
+P1 · M · needs M3b · **Not Started**
+
+- **Objective:** A visitor creates an account of their own and signs in with it again later.
+- **Scope:** In: registration for passengers, a form to sign in with name and password. The buttons for the seeded accounts stay. Not in: accounts for drivers (each needs a trike), e-mail, changing or resetting a password, deleting an account.
+- **Tasks:**
+  1. **Rules:** what a name and a password may look like, with their numbers, codes and page states, in the spec first.
+  2. **`POST /api/auth/register`:** creates the account of a passenger and signs in with it; refusals with a code (`ACCESS-5`).
+  3. **Pages:** create an account, sign in with it; both reached from the start page.
+  4. **README:** where the accounts are kept, how to delete them, and not to take a password that is used elsewhere.
+- **Deliverables:** registration, sign-in form.
+- **Tests:** server tests, component test of both forms, browser test 1 extended.
+- **Accepted when:**
+  - [ ] Browser test: a visitor creates an account, lands on `/book`, signs out and signs in again with the form.
+  - [ ] Server test: a name that is taken, also in capitals, gives 409; a name or password against the rules gives 400 with the code of the spec. Nothing is stored in either case.
+  - [ ] Server test: a request that also asks for the role of a driver creates a passenger, and the access test passes with the new row.
+  - [ ] The database holds no password in readable form.
+  - [ ] Component test: a refusal stands at its field, and what the visitor typed stays, except the password.
+- **Done when:** nothing on top.
+- **Risks:** People type their real name and a password they use elsewhere; the page asks them not to. On the internet anybody could create accounts without end, so M10a switches registration off.
 
 ### M4a Book a trike: one winner
 
@@ -289,7 +312,7 @@ P1 · L · needs M4c; second half: Q14 · **Not Started**
 - **Tasks:**
   1. **Look test** (browser test 5) with its counter-test, first red on the pages of M4c. So far it was tried only on plain HTML, so begin with one page state. One new package, only for tests: `@axe-core/playwright`, the accessibility scan. It finds, for example, pale text and buttons without a name.
   2. **Shared parts:** button, field and choice row, notice with one button, list of steps, price parts.
-  3. **Pages:** start, booking and ride page in all states, and the shared states, built from these parts (`LOOK-1` to `LOOK-4`). Names of stops already appear only where there is room (`LOOK-7`, built in M2a), because the scan cannot judge names that overlap.
+  3. **Pages:** start page, the pages of M3c, booking and ride page in all states, and the shared states, built from these parts (`LOOK-1` to `LOOK-4`). Names of stops already appear only where there is room (`LOOK-7`, built in M2a), because the scan cannot judge names that overlap.
   4. **Three drafts** of the look, each only another `theme.css` (the two not in use stay outside `client/src`), shown to the owner on the real pages with the real map at both sizes; the device view of the browser (F12) shows the phone size. *(Cut here if one session is not enough. The first draft stays in use until the owner has picked one.)*
   5. **The picked look** (Q14) and one list of at most ten corrections by the owner; the other drafts are deleted.
   6. **Map:** views as in `LOOK-5`; own trike larger and with a ring; light edge around lines and markers; paler tiles.
@@ -462,13 +485,13 @@ P2, optional · M · needs M9, Q13, a hosting account with a payment card · **N
   1. **Host** chosen by the owner; one small server or service, one app instance.
   2. **Production settings** from [spec section 9](spec.md#9-only-for-a-public-site-m10a-and-m10b): secrets at the host, refusal of the repository's passwords, forwarded headers, "people first" off, the check from outside, a restart after a crash, a size limit for logs. Look for a newer database image, because no alert covers it.
   3. **Cookie keys** in the database. A sign-in ends after one day: set the time and switch the renewal off, because otherwise steady use keeps extending it (T17).
-  4. **Accounts:** `Demo__SeedAccounts` stays off. Each start creates the missing accounts of the invited people, drivers with a trike, with passwords from the host's secrets, and a small form for name and password replaces the sign-in buttons. No password is in the client files.
+  4. **Accounts:** `Demo__SeedAccounts` stays off. Each start creates the missing accounts of the invited people, drivers with a trike, with passwords from the host's secrets, and the form of M3c replaces the sign-in buttons. Registration is switched off. No password is in the client files.
 - **Deliverables:** private address, short operating note (deploy, roll back, reset, sign everybody out, monthly rebuild with patched images and libraries). The names of the invited people never go into the public repository, the address not before M10b.
 - **Tests:** a small check script against the live address; a server test with the fake clock for the end of a sign-in.
 - **Accepted when:**
   - [ ] HTTP leads to HTTPS; the cookie is Secure, HttpOnly and Strict; the database port does not answer from outside; an error shows no stack trace.
   - [ ] With `Demo__SeedAccounts` off, the app refuses to start with the database password from the repository.
-  - [ ] Every login published in the README gives 401; an invited person signs in with the form and completes a ride.
+  - [ ] Every login published in the README gives 401, and nobody can create an account; an invited person signs in with the form and completes a ride.
   - [ ] After a redeploy a signed-in browser is still signed in; after the step "sign everybody out" it is not. With the fake clock and one request an hour, the answer after one day is 401. The host shows exactly one instance.
   - [ ] The owner has set a hard spending limit, or the server has a fixed monthly price.
 - **Done when:** the operating note was used once for a redeploy and a rollback, stopping the app on purpose brought the owner a mail within 15 minutes, and after one night without anybody touching it the app has not restarted, trikes still move and no ride is open.
@@ -479,7 +502,7 @@ P2, optional · M · needs M9, Q13, a hosting account with a payment card · **N
 P2, optional · L · needs M10a and the test request of M7b · **Not Started**
 
 - **Objective:** Strangers can try both roles without seeing or blocking each other.
-- **Scope:** In: throwaway accounts, limits, nightly deletion, content security policy, public link. Not in: registration with e-mail, real data.
+- **Scope:** In: throwaway accounts, limits, nightly deletion, content security policy, public link. Not in: registration with e-mail, real data. The owner first says whether visitors may also create lasting accounts here (`ACCESS-5`).
 - **Tasks:**
   1. **Throwaway accounts** for either role, with their own trike for drivers; the normal search leaves signed-in drivers out. *(Cut here if one session is not enough.)*
   2. **Limits** per real client address and in total; nightly deletion.
@@ -503,7 +526,6 @@ Nothing here is prepared in advance. Each item starts with a decision of the own
 | Item | Priority | Category | Why not now |
 |---|---|---|---|
 | Read-only operations page with an admin role | P3 | Recommended after MVP | No ride needs it; first on the original cut list (PLAN 209) |
-| Registration for passengers | P3 | Recommended after MVP | Invented data need no own accounts |
 | Cancelling by the driver, for example if the passenger does not come | P3 | Recommended after MVP | In no original document; a ride that the driver does not continue closes by itself after 5 minutes (`CLOSE-1`) |
 | Zones of driver associations | P3 | Future enhancement | Real franchises cover zones (D10); needs local data |
 | Legal discounts of 20%, extra charge for heavy luggage | P3 | Future enhancement | Needs a look at ID or luggage in person (D08, Dx6) |

@@ -15,9 +15,9 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Q3 | How is the extra kilometre charged? | PHP 10 per completed kilometre and ride, not per person | M3b | |
 | Q4 | Fixed stops or free pins? | Twelve named stops with stored routes | M2a | Default, chosen on 2026-12-29 |
 | Q5 | Who moves a signed-in driver's trike? | The server. No GPS | M2b | Default, chosen on 2026-12-30 |
-| Q6 | Cookie or JWT for sign-in? | Cookie | M3a | |
-| Q7 | Can visitors register? | No. Seeded accounts with sign-in buttons | M3a | |
-| Q8 | Admin role and dashboard? | Not in v1.0 | M3a | |
+| Q6 | Cookie or JWT for sign-in? | Cookie | M3a | Default, chosen on 2026-12-31 |
+| Q7 | Can visitors register? | No. Seeded accounts with sign-in buttons | M3a | Yes, as passengers, with a name and a password. The seeded accounts and their buttons stay beside that. Built in an entry of its own, M3c (chosen on 2026-12-31) |
+| Q8 | Admin role and dashboard? | Not in v1.0 | M3a | Default, chosen on 2026-12-31 |
 | Q9 | When does cancelling cost money? | From the driver's arrival on: PHP 20, recorded, never collected | M4b | |
 | Q10 | What is built to be shown, what is cut first, may v0.5 be shown alone? | The first four showpieces in the [implementation plan](implementation-plan.md#2-goal-and-scope) and the cut order in [milestones](milestones.md#cut-order). Yes, v0.5 may be shown | M0 | "Yes, page design should be a showpiece too" (2026-12-27). So the default holds, and page design is the fifth showpiece, with two working sessions (chosen on 2026-12-28) |
 | Q11 | Public repository, licence, a README section about the coding agent? Publish the audit and the original plan too? | Public from the first commit, MIT, yes. No: `docs/audit` and `docs/archive` stay on the owner's computer | M0 | Default, chosen on 2026-12-28 |
@@ -107,6 +107,7 @@ Demo speed changes driving only. Offers, closing times, the night rate and all c
 - `ACCESS-2` No GET changes data. Errors are ProblemDetails with a short `code`.
 - `ACCESS-3` The passenger sees the driver's name and body number only once the ride has been matched, and never those of a skipped driver.
 - `ACCESS-4` One browser holds one person. Signing in as somebody else replaces the first person; other tabs then say who is signed in.
+- `ACCESS-5` A visitor can create an account with a name and a password, without an e-mail address, and sign in with it again later. It is always the account of a passenger, whatever else the request says, because a driver needs a trike.
 
 **Live updates**
 - `LIVE-1` The server sends two messages, only to the passenger and the driver of a ride (the asked driver counts, and so does the one whose offer has just ended): `rideChanged` (ride id) after each saved change of the ride and when its trike starts or ends a leg, and, from Matched on, `trikeMoved` (ride id, point, seconds to arrival) once a second while the trike drives. After the ride has ended only the last `rideChanged` is sent.
@@ -157,6 +158,7 @@ The access test reads this table. A route without a row turns it red, and so doe
 | `POST /api/auth/login` | public | 401 wrong name or password | M3a |
 | `GET /api/auth/me` | public | 204 when nobody is signed in | M3a |
 | `POST /api/auth/logout` | signed in | | M3a |
+| `POST /api/auth/register` | public | 400 and 409; M3c adds their codes before its tests are written | M3c |
 | `GET /api/fares/estimate` | passenger | 400 `same-stop`, `unknown-stop`, `people-out-of-range` | M3b |
 | `POST /api/rides` | passenger | 400 as above and `unknown-type`, 409 `ride-already-open` | M4a |
 | `GET /api/rides/current` | passenger | 204 without open ride | M4a |
@@ -202,7 +204,8 @@ From M4d on the look test reads this table as the access test reads section 5: a
 
 | Page and state | Shows | Buttons | From |
 |---|---|---|---|
-| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (`LOOK-7`), OpenStreetMap credit, "invented data", from M2b on "invented data, time-lapse x8". "One moment" in small print while something is still loading; asking again for the trikes does not count. If stops, trikes or version do not come, one notice says "That did not work", and the map stays, with the trikes of the last answer. The notice goes away by itself once the missing answer comes | Try again, only after a failure; it asks again only for what is missing. **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees **a button for that page** and "sign out" | M2a |
+| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (`LOOK-7`), OpenStreetMap credit, "invented data", from M2b on "invented data, time-lapse x8". "One moment" in small print while something is still loading; asking again for the trikes does not count. If stops, trikes or version do not come, one notice says "That did not work", and the map stays, with the trikes of the last answer. The notice goes away by itself once the missing answer comes | Try again, only after a failure; it asks again only for what is missing. **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a), or with an account of their own (M3c). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees **a button for that page** and "sign out" | M2a |
+| Create an account, or sign in with it (M3c completes this row before its tests are written) | **"Create your account"** or **"Sign in"**; name and password, and the advice not to take a password that is used elsewhere | **Create account** or **sign in** | M3c |
 | Booking `/book` | **"Where to?"**, **total price**; two stop lists, before the map in keyboard order; the first click on the map sets the pickup and the second the drop-off; people; vehicle type with "any" preselected (M6); price parts; trip line. Refreshed every minute | **Book** (M4b) | M3b |
 | Ride `/ride/{id}`, Requested | **"Searching"** | Cancel (M6) | M4c |
 | Matched | **"Your trike is on its way"**, **time to arrival**; driver card, own trike on the map; "finishing a trip nearby first" if so | Cancel (M6) | M4c |
@@ -268,6 +271,7 @@ If Q3 is answered "per person", `FARE-1` and its row in section 2 charge PHP 10 
 - The two trikes for people belong to the fleet from the first start on. They stand offline at the central stop until `driver1` or `driver2` goes online.
 - For people: `passenger1` to `passenger3`, `driver1` (regular), `driver2` (e-trike). Passwords are published in the README. Fixed ids. Created only when the setting `Demo__SeedAccounts` is on. Like `Demo__PeopleFirst` it is on in the compose file and in the launch profile that `dotnet watch` uses, and off by default.
 - Simulated drivers, and the invented passenger of each driver account, have no password.
+- Accounts that visitors create (`ACCESS-5`) stand only in the database. Starting over with an empty one deletes them.
 - All names, body numbers and charges are invented, and the README says so. Whether e-trikes run in Dagupan was not checked.
 - The stored routes and the road points of the stops come from OpenStreetMap and stay under its licence, ODbL 1.0, not under MIT (Q11). Their files and the README say so and link to that licence.
 - The routes are car routes. About two thirds of their length lies on numbered national roads, where real tricycles are reportedly not allowed. The demo ignores that, and the README says so.
@@ -313,6 +317,7 @@ Nothing here is needed for v1.0, which holds invented data on one machine.
 - Cookie keys are stored, so visitors stay signed in after a redeploy. A sign-in ends after one day, also with steady use. Deleting the stored keys and restarting the app signs everybody out, should a cookie be stolen.
 - Exactly one app instance. The host starts it again after a crash.
 - Published demo logins do not exist. Each visitor gets a throwaway account for either role, with a total cap, and it is deleted within two days.
+- M10a: nobody can create an account (`ACCESS-5`), because that trial is only for invited people. Whether M10b opens this again is asked there.
 - M10a: "people first" is off. M10b: the normal search leaves signed-in drivers out; they get only their own test requests.
 - Limits on sign-in and account creation per real client address. A hard spending limit at the host, or a fixed monthly price.
 - A free service outside the host asks `/health` regularly and mails the owner when it fails. Logs have a size limit. Nothing is backed up: if the database is lost, the next start creates the fleet and the invited accounts again, and visitors get new ones.
