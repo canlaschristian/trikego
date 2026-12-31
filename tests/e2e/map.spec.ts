@@ -273,7 +273,8 @@ test('LOOK-5 the whole city stays in view until the visitor moves the map', asyn
   await atRest(page);
   await checkNames(page);
 
-  await page.setViewportSize({ width: 640, height: 600 });
+  // Only wider. With a wide font, as on GitHub, the enlarged city would fit into a higher window anyway.
+  await page.setViewportSize({ width: 640, height: 500 });
   await expect.poll(() => awayFrom(zoomedIn)).toBeLessThan(3);
   expect(await stopsInView()).toBeLessThan(12);
 });
