@@ -177,6 +177,17 @@ public sealed class SignInTests(PostGisServer database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, rightRole.StatusCode);
     }
 
+    [Fact(DisplayName = "ACCESS-1 Where no route answers, nobody gets 401 and is not sent to a sign-in page")]
+    public async Task A_request_without_a_route_is_refused()
+    {
+        using var browser = _server.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        // Pages can only be read.
+        using var response = await browser.PostAsync("/", null, TestContext.Current.CancellationToken);
+
+        await AssertRefusalAsync(response, HttpStatusCode.Unauthorized, "not-signed-in");
+    }
+
     [Fact(DisplayName = "M3a-5 With Demo__SeedAccounts off and an empty database, every account that the README publishes gets 401")]
     public async Task Without_the_setting_no_published_account_exists()
     {
@@ -237,6 +248,8 @@ public sealed class SignInTests(PostGisServer database) : IAsyncLifetime
     private static async Task AssertRefusalAsync(HttpResponseMessage response, HttpStatusCode status, string code)
     {
         Assert.Equal(status, response.StatusCode);
+        // The usual way to a sign-in page. This app has none.
+        Assert.Null(response.Headers.Location);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var body = JsonNode.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!;
         Assert.Equal(code, (string?)body["code"]);
