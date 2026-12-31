@@ -1,6 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { Person } from './sign-in/session';
 
 describe('App', () => {
   const north = { latitude: 16.05, longitude: 120.33 };
@@ -39,6 +40,8 @@ describe('App', () => {
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     answer('/api/about', { name: 'TrikeGo', version: '0.1.0' });
+    // Nobody is signed in.
+    api.match('/api/auth/me').forEach((request) => request.flush(null, { status: 204, statusText: 'No Content' }));
   };
 
   const threeSecondsLater = () => {
@@ -215,5 +218,41 @@ describe('App', () => {
 
     expect(onTheMap('Regular trike')).toHaveLength(2);
     expect(notice()).toBeNull();
+  });
+
+  it('M3a-4, ACCESS-4 when somebody else signs in in the same browser, the page says so, and the map stays', async () => {
+    const ana: Person = { id: '1', name: 'Ana S.', role: 'passenger' };
+    const edgar: Person = { id: '4', name: 'Edgar P.', role: 'driver' };
+    const heading = () => page().querySelector('h1')?.textContent.trim();
+    const fifteenSecondsLater = async (person: Person) => {
+      vi.advanceTimersByTime(15_000);
+      fixture.detectChanges();
+      answer('/api/map/trikes', trikes);
+      answer('/api/auth/me', person);
+      await fixture.whenStable();
+    };
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+    const before = map();
+    await fifteenSecondsLater(ana);
+    expect(heading()).toBe('Book a tricycle in Dagupan');
+    expect(page().textContent).toContain('Signed in as Ana S.');
+
+    await fifteenSecondsLater(edgar);
+
+    expect(heading()).toBe('You are now signed in as Edgar P.');
+    expect(page().textContent).not.toContain('Ana S.');
+    expect(map()).toBe(before);
+
+    button('Continue')!.click();
+    fixture.detectChanges();
+    answer('/api/about', { name: 'TrikeGo', version: '0.1.0' });
+    await fixture.whenStable();
+
+    expect(heading()).toBe('Book a tricycle in Dagupan');
+    expect(page().textContent).toContain('Signed in as Edgar P.');
+    expect(map()).toBe(before);
+    // A double tap on "Continue" does not press the next button too (LOOK-2).
+    expect(button('Sign out')!.getAttribute('aria-disabled')).toBe('true');
   });
 });

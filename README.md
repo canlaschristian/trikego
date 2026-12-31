@@ -24,6 +24,23 @@ The app and the database can be reached only from your own computer. The passwor
 
 The database image exists only for x86 processors. On a computer with an ARM processor, such as a newer Mac, Docker emulates it; nobody has tried that with this project yet.
 
+## Sign in
+
+The start page has a button that signs you in as a passenger, with nothing to type. These invented accounts exist:
+
+| Account | Password | Name | Role |
+|---|---|---|---|
+| `passenger1` | `Trike-demo-1` | Ana S. | passenger, the one behind the button |
+| `passenger2` | `Trike-demo-1` | Ben T. | passenger |
+| `passenger3` | `Trike-demo-1` | Lea V. | passenger |
+| `driver1` | `Trike-demo-1` | Edgar P. | driver of a regular trike |
+| `driver2` | `Trike-demo-1` | Tess R. | driver of an e-trike |
+
+- The password is published on purpose, like the one of the database: it protects nothing but invented data.
+- One browser holds one person. If you want to be a second person at the same time, open a private window.
+- The page has no form for the other four accounts yet. Until then only a program can use them, with `POST /api/auth/login`.
+- After `docker compose down` everybody has to sign in again.
+
 ## What is real here, and what is not
 
 - **Real:** the city, its streets and the twelve places that serve as stops. The project has no connection with these places. Your browser loads the map pictures from openstreetmap.org.
