@@ -1,6 +1,6 @@
 <!-- One panel and one map (LOOK-1). The panel comes first in the source, so on the phone the column runs upwards. -->
 <div class="flex h-dvh flex-col-reverse md:flex-row">
-  <main class="overflow-y-auto bg-panel md:w-100 md:shrink-0">
+  <main #panel class="overflow-y-auto bg-panel md:w-100 md:shrink-0" (focusin)="focused = $event.target">
     @if (session.somebodyElse()) {
       <app-changed-person />
     } @else {

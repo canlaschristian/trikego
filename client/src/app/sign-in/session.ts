@@ -40,7 +40,7 @@ export class Session {
 
   /** The sign-in or sign-out that has failed. It is forgotten when another tab signs somebody in or out. */
   readonly failed = linkedSignal<string | undefined, Observable<Person | null> | undefined>({
-    source: () => this.signedIn()?.id,
+    source: computed(() => this.signedIn()?.id),
     computation: () => undefined,
   });
 
