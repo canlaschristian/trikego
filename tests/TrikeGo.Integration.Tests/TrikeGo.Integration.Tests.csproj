@@ -15,7 +15,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="TestData\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\TrikeGo.Domain.Tests\Repository.cs" Link="Repository.cs" />
+    <None Update="TestData\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

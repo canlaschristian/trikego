@@ -1,6 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { Person } from './sign-in/session';
 
 describe('App', () => {
   const north = { latitude: 16.05, longitude: 120.33 };
@@ -39,6 +40,8 @@ describe('App', () => {
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     answer('/api/about', { name: 'TrikeGo', version: '0.1.0' });
+    // Nobody is signed in.
+    api.match('/api/auth/me').forEach((request) => request.flush(null, { status: 204, statusText: 'No Content' }));
   };
 
   const threeSecondsLater = () => {
@@ -215,5 +218,116 @@ describe('App', () => {
 
     expect(onTheMap('Regular trike')).toHaveLength(2);
     expect(notice()).toBeNull();
+  });
+
+  it('M3a-4, ACCESS-4 when somebody else signs in in the same browser, the page says so, and the map stays', async () => {
+    const ana: Person = { id: '1', name: 'Ana S.', role: 'passenger' };
+    const edgar: Person = { id: '4', name: 'Edgar P.', role: 'driver' };
+    const heading = () => page().querySelector('h1')?.textContent.trim();
+    const fifteenSecondsLater = async (person: Person) => {
+      vi.advanceTimersByTime(15_000);
+      fixture.detectChanges();
+      answer('/api/map/trikes', trikes);
+      answer('/api/auth/me', person);
+      await fixture.whenStable();
+    };
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+    const before = map();
+    await fifteenSecondsLater(ana);
+    expect(heading()).toBe('Book a tricycle in Dagupan');
+    expect(page().textContent).toContain('Signed in as Ana S.');
+
+    await fifteenSecondsLater(edgar);
+
+    expect(heading()).toBe('You are now signed in as Edgar P.');
+    // Nobody has pressed a button, so the page leads keyboard and screen reader to the message.
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+    expect(page().textContent).not.toContain('Ana S.');
+    expect(map()).toBe(before);
+
+    button('Continue')!.click();
+    fixture.detectChanges();
+    answer('/api/about', { name: 'TrikeGo', version: '0.1.0' });
+    await fixture.whenStable();
+
+    expect(heading()).toBe('Book a tricycle in Dagupan');
+    expect(page().textContent).toContain('Signed in as Edgar P.');
+    expect(map()).toBe(before);
+    // A double tap on "Continue" does not press the next button too (LOOK-2).
+    expect(button('Sign out')!.getAttribute('aria-disabled')).toBe('true');
+    // "Continue" is gone, so the keyboard goes on from the heading (LOOK-4).
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+  });
+
+  it('LOOK-4 the heading of the panel gets the focus when a pressed button is gone, and only then', async () => {
+    const signIn = () => button('Sign in as passenger')!;
+    const login = () => api.expectOne({ method: 'POST', url: '/api/auth/login' });
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    signIn().focus();
+    signIn().click();
+    login().flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await expect.poll(() => notice()).not.toBeNull();
+    await expect.poll(() => signIn().getAttribute('aria-disabled')).toBe('false');
+    expect(document.activeElement).toBe(signIn());
+
+    signIn().click();
+    login().flush({ id: '1', name: 'Ana S.', role: 'passenger' });
+    await expect.poll(() => button('Sign out')).toBeDefined();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+  });
+
+  it('LOOK-4 after "Try again" the heading gets the focus as soon as the notice is gone', async () => {
+    const tryAgain = () => {
+      button('Try again')!.focus();
+      button('Try again')!.click();
+      fixture.detectChanges();
+    };
+    answer('/api/map/trikes', null);
+    await fixture.whenStable();
+
+    // The answer takes a moment. Until then the notice stays, and so does the focus.
+    tryAgain();
+    await new Promise((later) => setTimeout(later, 50));
+    expect(document.activeElement).toBe(button('Try again'));
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+    expect(notice()).toBeNull();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+
+    await expect.poll(() => button('Sign in as passenger')!.getAttribute('aria-disabled')).toBe('false');
+    button('Sign in as passenger')!.click();
+    api.expectOne('/api/auth/login').flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await expect.poll(() => button('Try again')?.getAttribute('aria-disabled')).toBe('false');
+
+    // The notice goes away before the answer comes.
+    tryAgain();
+    expect(notice()).toBeNull();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+  });
+
+  it('LOOK-4 the heading also gets the focus when its button goes away without a press, but never takes it from the map', async () => {
+    const ask = async (person: Person | null) => {
+      vi.advanceTimersByTime(15_000);
+      fixture.detectChanges();
+      answer('/api/map/trikes', trikes);
+      api.expectOne('/api/auth/me').flush(person, person ? {} : { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+    };
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    button('Sign in as passenger')!.focus();
+    await ask({ id: '1', name: 'Ana S.', role: 'passenger' });
+    expect(button('Sign out')).toBeDefined();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+
+    button('Sign out')!.focus();
+    (map() as HTMLElement).focus();
+    await ask(null);
+    expect(button('Sign in as passenger')).toBeDefined();
+    expect(document.activeElement).toBe(map());
   });
 });

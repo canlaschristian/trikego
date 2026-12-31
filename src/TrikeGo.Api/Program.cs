@@ -9,6 +9,7 @@ using TrikeGo.Application.Fleet;
 using TrikeGo.Application.Map;
 using TrikeGo.Application.Stops;
 using TrikeGo.Infrastructure;
+using TrikeGo.Infrastructure.Accounts;
 using TrikeGo.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +25,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddErrorAnswers();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddCityData(dataFolder);
+builder.Services.AddSignIn();
 builder.Services.AddScoped<GetAbout>();
 builder.Services.AddScoped<GetStops>();
 builder.Services.AddScoped<GetTrikes>();
@@ -43,25 +45,31 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<FleetSeed>().RunAsync();
+    if (app.Configuration.GetValue<bool>("Demo:SeedAccounts"))
+    {
+        await scope.ServiceProvider.GetRequiredService<AccountSeed>().RunAsync();
+    }
 }
 
 // The order matters: page files come before the routes (docs/implementation-plan.md, section 7).
 app.UseErrorAnswers();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 
 // What no route above has answered: 404 for data and files, the page for every other address.
-app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallback("/hubs/{**path}", () => Results.NotFound());
-app.MapFallback("{**path:file}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+app.MapFallback("/api/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("/hubs/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("{**path:file}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();

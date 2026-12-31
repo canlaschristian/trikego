@@ -66,6 +66,16 @@ trikes_move() {
   fi
 }
 
+# Signs in with the first account of the README's table, like a browser that keeps its cookie.
+cookies="$(mktemp)"
+sign_in() {
+  local account
+  account="$(sed -n 's/^| `\([^`]*\)` | `\([^`]*\)` | .*/{"userName":"\1","password":"\2"}/p' README.md | head -n 1)"
+  curl --silent --output /dev/null --max-time 5 --cookie-jar "$cookies" --json "$account" "$app/api/auth/login"
+}
+# 200 for somebody who is signed in, 204 for nobody.
+who_is_signed_in() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 --cookie "$cookies" "$app/api/auth/me"; }
+
 app_started() { docker inspect --format '{{.State.StartedAt}} {{.RestartCount}}' "$(docker compose ps --quiet app)"; }
 volume_created() { docker volume inspect --format '{{.CreatedAt}}' trikego_db-data; }
 
@@ -107,10 +117,14 @@ wait_for_health 60
 expect "M1-2 the app was not restarted" "$started" "$(app_started)"
 expect "M2b-5 the trikes drive on after the database was away" yes "$(trikes_move)"
 
+sign_in
+expect "M3a-5 the README's first account can sign in" 200 "$(who_is_signed_in)"
+
 created="$(volume_created)"
 docker compose down >> "$log" 2>&1
 start_as_in_the_readme "M1-4 a second start with the same data"
 expect "M1-4 the volume is still the same" "$created" "$(volume_created)"
+expect "ACCESS-6 after \"docker compose down\" nobody is signed in any more" 204 "$(who_is_signed_in)"
 expect "M2b-6 the trikes drive on after a restart" yes "$(trikes_move)"
 expect "M2b-6 the log since the restart names no error" 0 "$(docker compose logs app 2>> "$log" | grep --count ' ERR\]')"
 

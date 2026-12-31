@@ -1,5 +1,28 @@
-<h1 class="text-2xl font-semibold">Book a tricycle in Dagupan</h1>
+<h1 tabindex="-1" class="text-2xl font-semibold outline-none">Book a tricycle in Dagupan</h1>
 <p>This is a demo of a ride-hailing app for tricycles, with invented people.</p>
+
+@if (session.person(); as person) {
+  <div class="flex items-center justify-between gap-2">
+    <p>Signed in as {{ person.name }}</p>
+    <button
+      type="button"
+      class="min-h-11 rounded-box border border-line px-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+      [attr.aria-disabled]="buttons.resting()"
+      (click)="buttons.press(() => session.signOut())"
+    >
+      Sign out
+    </button>
+  </div>
+} @else {
+  <button
+    type="button"
+    class="min-h-11 rounded-box bg-main-button px-4 font-semibold text-on-main-button outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+    [attr.aria-disabled]="buttons.resting()"
+    (click)="buttons.press(() => signIn())"
+  >
+    Sign in as passenger
+  </button>
+}
 
 <p class="flex gap-2 text-sm text-quiet">
   @if (about.hasValue()) {
@@ -16,7 +39,8 @@
     <button
       type="button"
       class="min-h-11 rounded-box border border-line px-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-      (click)="tryAgain()"
+      [attr.aria-disabled]="buttons.resting()"
+      (click)="buttons.press(() => tryAgain())"
     >
       Try again
     </button>

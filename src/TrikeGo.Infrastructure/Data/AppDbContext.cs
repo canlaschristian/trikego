@@ -1,11 +1,15 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using TrikeGo.Application;
 using TrikeGo.Application.Fleet;
+using TrikeGo.Infrastructure.Accounts;
 
 namespace TrikeGo.Infrastructure.Data;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityUserContext<Account, Guid>(options), IAppDbContext
 {
     public DbSet<Driver> Drivers => Set<Driver>();
 
@@ -13,8 +17,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.HasPostgresExtension("postgis");
 
+        modelBuilder.Entity<Account>(account =>
+        {
+            account.ToTable("accounts");
+            account.Property(a => a.Role).HasConversion<string>();
+        });
+        // Identity expects these three. Nothing in the app writes into them.
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("account_claims");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("account_logins");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("account_tokens");
         modelBuilder.Entity<Driver>(driver =>
         {
             driver.ToTable("drivers");

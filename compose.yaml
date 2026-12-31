@@ -31,6 +31,8 @@ services:
       # The last setting keeps the driver from looking for Kerberos, which the image does not have.
       # Without it the log starts with an error that is none.
       ConnectionStrings__Database: Host=db;Database=trikego;Username=trikego;Password=trikego-throwaway;GSS Encryption Mode=Disable
+      # Creates the accounts that the README publishes.
+      Demo__SeedAccounts: "true"
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
 
