@@ -46,7 +46,8 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Cancellation fee | PHP 20 | Invented (Q9) |
 | A ride nobody continues is closed after | 5 minutes | Assumption |
 | Background loop | one step per second | Assumption |
-| Page asks the server again | map: every 3 s. Ride and driver page: every 3 s without live connection, every 15 s with it | Assumption |
+| Page asks the server again | map: every 3 s. Who is signed in: every 15 s. Ride and driver page: every 3 s without live connection, every 15 s with it | Assumption |
+| Longest time a sign-in lasts | one day | A public site needs this limit, so it holds everywhere |
 | Time a trike takes to glide to its new point on the map | 3 s, so that it arrives when the next answer is due | Assumption |
 
 Demo speed changes driving only. Offers, closing times, the night rate and all clocks use real time. Fares and battery use the real distance.
@@ -106,8 +107,9 @@ Demo speed changes driving only. Offers, closing times, the night rate and all c
 - `ACCESS-1` Every route needs sign-in unless section 5 says public. The wrong role gets 403. Another person's ride gets 404.
 - `ACCESS-2` No GET changes data. Errors are ProblemDetails with a short `code`.
 - `ACCESS-3` The passenger sees the driver's name and body number only once the ride has been matched, and never those of a skipped driver.
-- `ACCESS-4` One browser holds one person. Signing in as somebody else replaces the first person; other tabs then say who is signed in.
+- `ACCESS-4` One browser holds one person. Signing in as somebody else replaces the first person; other tabs then say who is signed in. For this a page asks the server in the interval of section 2, and at once when its tab becomes visible.
 - `ACCESS-5` A visitor can create an account with a name and a password, without an e-mail address, and sign in with it again later. It is always the account of a passenger, whatever else the request says, because a driver needs a trike.
+- `ACCESS-6` The sign-in is a cookie with the name `trikego`. Scripts cannot read it (HttpOnly), a request that starts on another website does not carry it (SameSite=Strict), and over HTTPS it is Secure. It is gone after signing out and after closing the browser. One day after signing in it no longer counts, however much it was used. The keys for it lie in the container of the app, so after `docker compose down` everybody signs in again.
 
 **Live updates**
 - `LIVE-1` The server sends two messages, only to the passenger and the driver of a ride (the asked driver counts, and so does the one whose offer has just ended): `rideChanged` (ride id) after each saved change of the ride and when its trike starts or ends a leg, and, from Matched on, `trikeMoved` (ride id, point, seconds to arrival) once a second while the trike drives. After the ride has ended only the last `rideChanged` is sent.
@@ -155,7 +157,7 @@ The access test reads this table. A route without a row turns it red, and so doe
 | unknown path under `/api` or `/hubs`, missing file | public | always 404 `not-found`, never the page | M1 |
 | `GET /api/stops` (of every stop `id`, `name`, `point`) | public | | M2a |
 | `GET /api/map/trikes` (of every online trike `id`, `type`, `point`) | public | | M2a |
-| `POST /api/auth/login` | public | 401 wrong name or password | M3a |
+| `POST /api/auth/login` (`userName`, `password`) | public | 401 `wrong-name-or-password` | M3a |
 | `GET /api/auth/me` | public | 204 when nobody is signed in | M3a |
 | `POST /api/auth/logout` | signed in | | M3a |
 | `POST /api/auth/register` | public | 400 and 409; M3c adds their codes before its tests are written | M3c |
@@ -173,9 +175,11 @@ The access test reads this table. A route without a row turns it red, and so doe
 | `POST /api/driver/test-request` (no body) | driver | 409 `driver-not-ready` unless online and free | M7b |
 | `GET /api/rides` (own finished rides) | passenger | | M9, optional; delete this row if it is not built |
 
-A path whose last part contains a dot counts as a file. An unexpected fault gets 500 `server-error`, without details. `/health` is made for programs, so its 503 is the one error that is no ProblemDetails (`ACCESS-2`). The version starts at 0.1.0.
+A path whose last part contains a dot counts as a file. Where somebody must be signed in and nobody is, the answer is 401 `not-signed-in`, for the wrong role 403 `wrong-role`. A refusal without a code of its own says `bad-request`, for example 400 for a sign-in without a password. An unexpected fault gets 500 `server-error`, without details. `/health` is made for programs, so its 503 is the one error that is no ProblemDetails (`ACCESS-2`). The version starts at 0.1.0.
 
 **Stops and trikes** (`GET /api/stops`, `GET /api/map/trikes`): a `point` is `latitude` and `longitude` in degrees. `type` is `regular` or `e-trike`. The `id` of a trike on the map is drawn at random when the trike is created and then never changes. Neither the answer nor its order says anything about driver, body number or charge.
+
+**Who is signed in** (`POST /api/auth/login`, `GET /api/auth/me`): `id`, `name` as pages show it, and `role`, which is `passenger` or `driver`.
 
 **The ride response** (`GET /api/rides/{id}`, also the answer to booking and to `/api/rides/current`): id; state; stops; wished vehicle type; number of people; trip in metres and its line; price parts, total, city time of booking (M4a). Time of each step; from Matched on name, body number, vehicle type and "simulated"; from then until the ride ends also the trike's point, in Matched and InProgress the seconds to arrival in the viewer's time until the trike is there (also before it sets off) and, while it drives, the line of its leg and whether that is still an earlier leg (M4b). Fee for cancelling now, afterwards the recorded fee and who ended the ride; why this driver was asked (approach, people first or not); skipped drivers with vehicle type, approach and reason, without name, body number or id (M6). Closing time from the moment the person's next step is possible (M8).
 
@@ -183,7 +187,7 @@ A path whose last part contains a dot counts as a file. An unexpected fault gets
 
 ## 6. Pages
 
-Size and layout: `LOOK-1`. **Bold** marks what comes first in a state (`LOOK-2`): the heading in quotation marks, the large figure and the main button. Every page also has five shared states. Loading and error (a notice with "try again") keep the heading and the main button of the page. A page that has no heading yet, such as the ride page after a reload, says **"One moment"**, or **"That did not work"** with **try again** as its main button. The other three fill the panel: **"You are now signed in as ..."** with **a button for that person's page**; after an expired session **"Please sign in again"** with **sign in**, which leads back to the same page; and **"This ride was not found"** with **a button for the person's own page**. Somebody with an open ride who opens `/book` or, from M7b on, `/driver` is sent to that ride. An address that belongs to no page shows the start page. Each milestone adds its own rows before its tests are written; the driver rows below are only the minimum.
+Size and layout: `LOOK-1`. **Bold** marks what comes first in a state (`LOOK-2`): the heading in quotation marks, the large figure and the main button. Every page also has five shared states. Loading and error (a notice with "try again") keep the heading and the main button of the page. A page that has no heading yet, such as the ride page after a reload, says **"One moment"**, or **"That did not work"** with **try again** as its main button. The other three fill the panel: **"You are now signed in as ..."** with **continue**, which leads to that person's own page; after an expired session **"Please sign in again"** with **sign in**, which leads back to the same page; and **"This ride was not found"** with **a button for the person's own page**. Until somebody has a page of their own (passengers from M3b on, drivers from M7a on), the start page takes its place. Somebody with an open ride who opens `/book` or, from M7b on, `/driver` is sent to that ride. An address that belongs to no page shows the start page. Each milestone adds its own rows before its tests are written; the driver rows below are only the minimum.
 
 ```
 computer                                phone
@@ -204,7 +208,7 @@ From M4d on the look test reads this table as the access test reads section 5: a
 
 | Page and state | Shows | Buttons | From |
 |---|---|---|---|
-| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (`LOOK-7`), OpenStreetMap credit, "invented data", from M2b on "invented data, time-lapse x8". "One moment" in small print while something is still loading; asking again for the trikes does not count. If stops, trikes or version do not come, one notice says "That did not work", and the map stays, with the trikes of the last answer. The notice goes away by itself once the missing answer comes | Try again, only after a failure; it asks again only for what is missing. **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a), or with an account of their own (M3c). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees **a button for that page** and "sign out" | M2a |
+| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (`LOOK-7`), OpenStreetMap credit, "invented data", from M2b on "invented data, time-lapse x8". "One moment" in small print while something is still loading; asking again for the trikes or for the person does not count. If stops, trikes, version or the answer who is signed in do not come, or if signing in or out fails, one notice says "That did not work", and the map stays, with the trikes of the last answer. The notice goes away by itself once the missing answer comes | Try again, only after a failure; it asks again only for what is missing, and repeats a sign-in or sign-out that has failed. **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a), or with an account of their own (M3c). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees "Signed in as ...", **a button for that page** and "sign out" | M2a |
 | Create an account, or sign in with it (M3c completes this row before its tests are written) | **"Create your account"** or **"Sign in"**; name and password, and the advice not to take a password that is used elsewhere | **Create account** or **sign in** | M3c |
 | Booking `/book` | **"Where to?"**, **total price**; two stop lists, before the map in keyboard order; the first click on the map sets the pickup and the second the drop-off; people; vehicle type with "any" preselected (M6); price parts; trip line. Refreshed every minute | **Book** (M4b) | M3b |
 | Ride `/ride/{id}`, Requested | **"Searching"** | Cancel (M6) | M4c |
@@ -269,7 +273,7 @@ If Q3 is answered "per person", `FARE-1` and its row in section 2 charge PHP 10 
 - Stops, routes and fleet stand in the folder `data`. Each file names its date, its source and its licence. The tables below name the same stops and trikes.
 - Simulated drivers: ten, as in `MOVE-3`. Regular trikes have four seats, e-trikes four, one roaming e-trike three.
 - The two trikes for people belong to the fleet from the first start on. They stand offline at the central stop until `driver1` or `driver2` goes online.
-- For people: `passenger1` to `passenger3`, `driver1` (regular), `driver2` (e-trike). Passwords are published in the README. Fixed ids. Created only when the setting `Demo__SeedAccounts` is on. Like `Demo__PeopleFirst` it is on in the compose file and in the launch profile that `dotnet watch` uses, and off by default.
+- For people: the five accounts in the last table of this section. Their password is published in the README. Fixed ids. Created only when the setting `Demo__SeedAccounts` is on. Like `Demo__PeopleFirst` it is on in the compose file and in the launch profile that `dotnet watch` uses, and off by default.
 - Simulated drivers, and the invented passenger of each driver account, have no password.
 - Accounts that visitors create (`ACCESS-5`) stand only in the database. Starting over with an empty one deletes them.
 - All names, body numbers and charges are invented, and the README says so. Whether e-trikes run in Dagupan was not checked.
@@ -306,6 +310,14 @@ If Q3 is answered "per person", `FARE-1` and its row in section 2 charge PHP 10 
 | 111 | regular | 4 | Victory Liner Terminal | offline, for `driver1` | |
 | 112 | e-trike | 4 | Victory Liner Terminal | offline, for `driver2` | 10.5 km |
 
+| Account | Name on the pages | Role |
+|---|---|---|
+| `passenger1` | Ana S. | passenger |
+| `passenger2` | Ben T. | passenger |
+| `passenger3` | Lea V. | passenger |
+| `driver1` | Edgar P. | driver, regular trike |
+| `driver2` | Tess R. | driver, e-trike |
+
 **What M2a must prove about the data:** every stop has a stationed regular trike within the radius and at least one trike outside it. The two trips of the long pair need more than any e-trike holds; all other 130 trips can be done from the swap level. Every seeded charge lies above the swap level. The short pair starts outside the radius of the battery stop. At the battery stop the regular trike has the lower body number, so "any" takes it and the e-trike stays.
 
 ## 9. Only for a public site (M10a and M10b)
@@ -314,7 +326,7 @@ Nothing here is needed for v1.0, which holds invented data on one machine.
 
 - HTTPS only. Cookie Secure, HttpOnly, SameSite=Strict. Forwarded headers trusted only from the host. No stack trace in errors.
 - While `Demo__SeedAccounts` is off, the app refuses to start with the database password from the repository. The database cannot be reached from outside. Secrets live at the host.
-- Cookie keys are stored, so visitors stay signed in after a redeploy. A sign-in ends after one day, also with steady use. Deleting the stored keys and restarting the app signs everybody out, should a cookie be stolen.
+- Cookie keys are stored, so visitors stay signed in after a redeploy. Deleting the stored keys and restarting the app signs everybody out, should a cookie be stolen.
 - Exactly one app instance. The host starts it again after a crash.
 - Published demo logins do not exist. Each visitor gets a throwaway account for either role, with a total cap, and it is deleted within two days.
 - M10a: nobody can create an account (`ACCESS-5`), because that trial is only for invited people. Whether M10b opens this again is asked there.

@@ -484,7 +484,7 @@ P2, optional · M · needs M9, Q13, a hosting account with a payment card · **N
 - **Tasks:**
   1. **Host** chosen by the owner; one small server or service, one app instance.
   2. **Production settings** from [spec section 9](spec.md#9-only-for-a-public-site-m10a-and-m10b): secrets at the host, refusal of the repository's passwords, forwarded headers, "people first" off, the check from outside, a restart after a crash, a size limit for logs. Look for a newer database image, because no alert covers it.
-  3. **Cookie keys** in the database. A sign-in ends after one day: set the time and switch the renewal off, because otherwise steady use keeps extending it (T17).
+  3. **Cookie keys** in the database. That a sign-in ends after one day, also with steady use, is in place since M3a (`ACCESS-6`).
   4. **Accounts:** `Demo__SeedAccounts` stays off. Each start creates the missing accounts of the invited people, drivers with a trike, with passwords from the host's secrets, and the form of M3c replaces the sign-in buttons. Registration is switched off. No password is in the client files.
 - **Deliverables:** private address, short operating note (deploy, roll back, reset, sign everybody out, monthly rebuild with patched images and libraries). The names of the invited people never go into the public repository, the address not before M10b.
 - **Tests:** a small check script against the live address; a server test with the fake clock for the end of a sign-in.
