@@ -54,6 +54,9 @@ test('M3a-4, ACCESS-4 one click signs in, and the page says so when driver1 sign
   await button(page, 'Sign in as passenger').click();
 
   await expect(panel(page)).toContainText('Signed in as Ana S.');
+  // The pressed button is gone, so the keyboard goes on from the heading.
+  await expect(heading(page)).toBeFocused();
+  await checkButton(page, 'Sign out');
   expect(await page.evaluate(() => document.cookie)).toBe('');
   await page.reload();
   await expect(panel(page)).toContainText('Signed in as Ana S.');
@@ -70,10 +73,12 @@ test('M3a-4, ACCESS-4 one click signs in, and the page says so when driver1 sign
 
   await expect(heading(page)).toHaveText('Book a tricycle in Dagupan');
   await expect(panel(page)).toContainText('Signed in as Edgar P.');
+  await expect(heading(page)).toBeFocused();
 
   await button(page, 'Sign out').click();
 
   await expect(button(page, 'Sign in as passenger')).toBeVisible();
+  await expect(heading(page)).toBeFocused();
   await page.reload();
   await expect(button(page, 'Sign in as passenger')).toBeVisible();
   await expect(panel(page)).not.toContainText('Signed in as');

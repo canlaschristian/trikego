@@ -256,5 +256,26 @@ describe('App', () => {
     expect(map()).toBe(before);
     // A double tap on "Continue" does not press the next button too (LOOK-2).
     expect(button('Sign out')!.getAttribute('aria-disabled')).toBe('true');
+    // "Continue" is gone, so the keyboard goes on from the heading (LOOK-4).
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+  });
+
+  it('LOOK-4 the heading of the panel gets the focus when a pressed button is gone, and only then', async () => {
+    const signIn = () => button('Sign in as passenger')!;
+    const login = () => api.expectOne({ method: 'POST', url: '/api/auth/login' });
+    answer('/api/map/trikes', trikes);
+    await fixture.whenStable();
+
+    signIn().focus();
+    signIn().click();
+    login().flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await expect.poll(() => notice()).not.toBeNull();
+    await expect.poll(() => signIn().getAttribute('aria-disabled')).toBe('false');
+    expect(document.activeElement).toBe(signIn());
+
+    signIn().click();
+    login().flush({ id: '1', name: 'Ana S.', role: 'passenger' });
+    await expect.poll(() => button('Sign out')).toBeDefined();
+    expect(document.activeElement).toBe(page().querySelector('h1'));
   });
 });
