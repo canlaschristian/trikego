@@ -1,6 +1,7 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { computed, DestroyRef, effect, inject, linkedSignal, Service, signal } from '@angular/core';
+import { computed, effect, inject, linkedSignal, Service, signal } from '@angular/core';
 import { catchError, firstValueFrom, Observable, of, throwError } from 'rxjs';
+import { askAgain } from '../ask-again';
 
 /** Somebody who is signed in, as pages show them. */
 export interface Person {
@@ -20,14 +21,14 @@ export class Session {
   /** The answer is null when nobody is signed in. */
   readonly me = httpResource<Person | null>(() => '/api/auth/me');
 
-  /** The last answer that came. It stays while a later one is missing. */
-  private readonly signedIn = linkedSignal<Person | null | undefined, Person | null>({
+  /** The last answer that came. It stays while a later one is missing, and is undefined before the first one. */
+  private readonly signedIn = linkedSignal<Person | null | undefined, Person | null | undefined>({
     source: () => (this.me.hasValue() ? this.me.value() : undefined),
-    computation: (person, previous) => (person === undefined ? (previous?.value ?? null) : person),
+    computation: (person, previous) => (person === undefined ? previous?.value : person),
   });
 
   /** The person this page is for. Somebody else takes the place only after "Continue". */
-  readonly person = linkedSignal<Person | null, Person | null>({
+  readonly person = linkedSignal<Person | null | undefined, Person | null | undefined>({
     source: this.signedIn,
     computation: (signedIn, previous) => (signedIn && previous?.value ? previous.value : signedIn),
   });
@@ -47,15 +48,7 @@ export class Session {
   constructor() {
     // A linked signal remembers only values that were read. So every answer is read here, whatever the page shows.
     effect(() => this.somebodyElse());
-
-    const ask = () => this.me.reload();
-    const askWhenVisible = () => document.visibilityState === 'visible' && ask();
-    const timer = setInterval(ask, ASK_AGAIN);
-    document.addEventListener('visibilitychange', askWhenVisible);
-    inject(DestroyRef).onDestroy(() => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', askWhenVisible);
-    });
+    askAgain(ASK_AGAIN, () => this.me.reload());
   }
 
   signIn(userName: string, password: string): Promise<void> {

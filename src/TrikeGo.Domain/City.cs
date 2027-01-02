@@ -9,6 +9,8 @@ public sealed class City(IReadOnlyList<Stop> stops, IReadOnlyList<Route> routes)
 
     public IReadOnlyList<Stop> Stops { get; } = stops;
 
+    public bool HasStop(string id) => Stops.Any(stop => stop.Id == id);
+
     /// <summary>The stored route between two stops. From a stop to itself the distance is 0 (STOP-2).</summary>
     public Route RouteBetween(string from, string to) => _routes[(from, to)];
 }

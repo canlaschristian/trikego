@@ -14,10 +14,11 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite()))
         .AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
 
-    /// <summary>The stops and the fleet, read from the files in this folder.</summary>
+    /// <summary>The stops, the fleet and the tariff, read from the files in this folder.</summary>
     public static IServiceCollection AddCityData(this IServiceCollection services, string dataFolder) => services
         .AddSingleton(new CityFiles(dataFolder))
         .AddSingleton(provider => provider.GetRequiredService<CityFiles>().ReadCity())
+        .AddSingleton(provider => provider.GetRequiredService<CityFiles>().ReadTariff())
         .AddScoped<FleetSeed>();
 
     /// <summary>The accounts of people. How they sign in, only the Api knows.</summary>

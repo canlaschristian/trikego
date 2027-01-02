@@ -1,19 +1,7 @@
 <h1 tabindex="-1" class="text-2xl font-semibold outline-none">Book a tricycle in Dagupan</h1>
 <p>This is a demo of a ride-hailing app for tricycles, with invented people.</p>
 
-@if (session.person(); as person) {
-  <div class="flex items-center justify-between gap-2">
-    <p>Signed in as {{ person.name }}</p>
-    <button
-      type="button"
-      class="min-h-11 rounded-box border border-line px-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-      [attr.aria-disabled]="buttons.resting()"
-      (click)="buttons.press(() => session.signOut())"
-    >
-      Sign out
-    </button>
-  </div>
-} @else {
+@if (!session.person()) {
   <button
     type="button"
     class="min-h-11 rounded-box bg-main-button px-4 font-semibold text-on-main-button outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
@@ -22,7 +10,17 @@
   >
     Sign in as passenger
   </button>
+} @else if (session.person()?.role === 'passenger') {
+  <button
+    type="button"
+    class="min-h-11 rounded-box bg-main-button px-4 font-semibold text-on-main-button outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+    [attr.aria-disabled]="buttons.resting()"
+    (click)="buttons.press(() => ownPage.open())"
+  >
+    Choose a trip
+  </button>
 }
+<app-signed-in />
 
 <p class="flex gap-2 text-sm text-quiet">
   @if (about.hasValue()) {
@@ -33,16 +31,4 @@
   }
 </p>
 
-@if (failed()) {
-  <div role="alert" class="flex flex-col items-start gap-3 rounded-box border border-line p-4">
-    <p>That did not work</p>
-    <button
-      type="button"
-      class="min-h-11 rounded-box border border-line px-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-      [attr.aria-disabled]="buttons.resting()"
-      (click)="buttons.press(() => tryAgain())"
-    >
-      Try again
-    </button>
-  </div>
-}
+<app-notice [ofPage]="about" />

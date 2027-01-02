@@ -11,6 +11,8 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_NOLOGO: 1
   TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
+  # The night rate goes by the time in the city, never by the clock zone of the computer.
+  TZ: UTC
 
 jobs:
   tests:

@@ -4,6 +4,11 @@ import { Trike } from './city-data';
 export const DOT = 12;
 export const TRIKE = 26;
 export const GAP = 2;
+/** A chosen stop takes the space around its dot too. So it still covers no name and no trike beside it. */
+export const SIGN = DOT + 2 * GAP;
+
+/** How a chosen stop looks, on the map and in the panel: a filled dot or a filled square (LOOK-8). */
+export const SIGNS = { 'Pickup': 'rounded-dot bg-trip', 'Drop-off': 'bg-trip' };
 
 // Two shapes that differ without colour: a round sign with an open tricycle, a square one with a
 // closed cab and a bolt.
@@ -56,9 +61,11 @@ export function endGlide(picture: HTMLElement): void {
   picture.getAnimations().forEach((way) => way.finish());
 }
 
-/** The dot of a stop, and in it the name, which the map puts beside the dot where there is room. */
-export function stopElement(name: string): { dot: HTMLElement; label: HTMLElement } {
-  const dot = image(name, 'size-full rounded-dot border-4 border-body bg-panel');
+/** The dot of a stop, or its sign if it is chosen, and in it the name, which the map puts beside it where there is room. */
+export function stopElement(name: string, chosen?: keyof typeof SIGNS): { dot: HTMLElement; label: HTMLElement } {
+  const dot = chosen
+    ? image(`${chosen}: ${name}`, `size-full border-2 border-panel ${SIGNS[chosen]}`)
+    : image(name, 'size-full rounded-dot border-4 border-body bg-panel');
   const label = document.createElement('span');
   label.className = 'absolute whitespace-nowrap rounded-box bg-panel px-1 text-xs text-body';
   // As text, so that a name can never become HTML.

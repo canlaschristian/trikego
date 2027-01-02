@@ -1,6 +1,8 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
 import { Person } from './sign-in/session';
 
 describe('App', () => {
@@ -34,8 +36,9 @@ describe('App', () => {
     }
   };
 
-  const open = () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+  const open = async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClientTesting(), provideRouter(routes)] });
+    await TestBed.inject(Router).navigateByUrl('/');
     api = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -49,13 +52,13 @@ describe('App', () => {
     fixture.detectChanges();
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     // The browser of these tests has no layout, so nothing ever changes its size.
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     vi.spyOn(console, 'error');
     // Only the timer with which the page asks again is fake. Angular's own ones go on.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    open();
+    await open();
     answer('/api/stops', stops);
   });
 
@@ -95,7 +98,7 @@ describe('App', () => {
 
   it('M2a-5 keeps the map when the stops cannot be read, and shows everything after "Try again"', async () => {
     TestBed.resetTestingModule();
-    open();
+    await open();
     answer('/api/stops', null);
     answer('/api/map/trikes', trikes);
     await fixture.whenStable();

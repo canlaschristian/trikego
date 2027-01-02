@@ -19,6 +19,20 @@ public sealed class CityFiles(string folder)
 
     public IReadOnlyList<TrikeEntry> ReadFleet() => Read<FleetFile>("fleet.json").Trikes;
 
+    public Tariff ReadTariff()
+    {
+        var file = Read<TariffFile>("tariff.json");
+        return new Tariff
+        {
+            FirstTwoKilometresByPeople = file.FirstTwoKilometresByPeople,
+            ExtraKilometre = file.ExtraKilometre,
+            NightFrom = file.NightFrom,
+            NightTo = file.NightTo,
+            NightPercent = file.NightPercent,
+            TimeZone = TimeZoneInfo.FindSystemTimeZoneById(file.TimeZone),
+        };
+    }
+
     private T Read<T>(string file) =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(folder, file)), Options)!;
 
@@ -32,6 +46,10 @@ public sealed class CityFiles(string folder)
     private sealed record RouteEntry(string From, string To, int Metres, double[][] Line);
 
     private sealed record FleetFile(TrikeEntry[] Trikes);
+
+    private sealed record TariffFile(
+        Dictionary<int, decimal> FirstTwoKilometresByPeople, decimal ExtraKilometre,
+        TimeOnly NightFrom, TimeOnly NightTo, int NightPercent, string TimeZone);
 }
 
 /// <summary>One trike in fleet.json. Start is the id of a stop.</summary>

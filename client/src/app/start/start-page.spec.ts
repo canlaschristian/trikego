@@ -1,5 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { routes } from '../app.routes';
 import { Person } from '../sign-in/session';
 import { StartPage } from './start-page';
 
@@ -34,7 +36,7 @@ describe('Start page', () => {
   };
 
   const open = () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClientTesting(), provideRouter(routes)] });
     api = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StartPage);
     fixture.detectChanges();

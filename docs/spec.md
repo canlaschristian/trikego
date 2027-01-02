@@ -12,7 +12,7 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 |---|---|---|---|---|
 | Q1 | What is the project for, and what should it show most? | Portfolio project that shows server and pages alike. Invented people, invented money | M0 | Default, chosen on 2026-12-28 |
 | Q2 | Which city and tariff? | Dagupan, Ordinance 2355-2025, special hire | M2a | Default, chosen on 2026-12-29 |
-| Q3 | How is the extra kilometre charged? | PHP 10 per completed kilometre and ride, not per person | M3b | |
+| Q3 | How is the extra kilometre charged? | PHP 10 per completed kilometre and ride, not per person | M3b | Default, chosen on 2027-01-01 |
 | Q4 | Fixed stops or free pins? | Twelve named stops with stored routes | M2a | Default, chosen on 2026-12-29 |
 | Q5 | Who moves a signed-in driver's trike? | The server. No GPS | M2b | Default, chosen on 2026-12-30 |
 | Q6 | Cookie or JWT for sign-in? | Cookie | M3a | Default, chosen on 2026-12-31 |
@@ -30,7 +30,7 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Number | Value | Origin |
 |---|---|---|
 | First 2 km, whole ride, for 1, 2, 3, 4 people | PHP 30, 50, 60, 80 | Tariff (Q2) |
-| Each completed extra kilometre, whole ride | PHP 10 | Tariff, reading to be confirmed (Q3) |
+| Each completed extra kilometre, whole ride | PHP 10 | Tariff. It does not say whether per ride or per person (Q3) |
 | Night rate | 10% more from 21:00 to before 05:00 city time | Tariff. There it is optional and at most 10%; the app always adds it |
 | City time zone | Asia/Manila, shown as "Dagupan time" | Q2 |
 | People per ride | 1 to 4 | Tariff |
@@ -46,9 +46,11 @@ The rest of this file uses the owner's answer where there is one, otherwise the 
 | Cancellation fee | PHP 20 | Invented (Q9) |
 | A ride nobody continues is closed after | 5 minutes | Assumption |
 | Background loop | one step per second | Assumption |
-| Page asks the server again | map: every 3 s. Who is signed in: every 15 s. Ride and driver page: every 3 s without live connection, every 15 s with it | Assumption |
+| Page asks the server again | map: every 3 s. Who is signed in: every 15 s. Price on the booking page: every minute. Ride and driver page: every 3 s without live connection, every 15 s with it | Assumption |
 | Longest time a sign-in lasts | one day | A public site needs this limit, so it holds everywhere |
 | Time a trike takes to glide to its new point on the map | 3 s, so that it arrives when the next answer is due | Assumption |
+| A click on the map counts for a stop up to this far away | 22 px | Half of the 44 px that a button has (`LOOK-4`) |
+| Two clicks on the map count as a double click | less than 500 ms and at most 22 px apart | 500 ms as in Windows, the distance as above |
 
 Demo speed changes driving only. Offers, closing times, the night rate and all clocks use real time. Fares and battery use the real distance.
 
@@ -70,7 +72,7 @@ Demo speed changes driving only. Offers, closing times, the night rate and all c
 
 **Fare**
 - `FARE-1` Price = first 2 km by number of people + PHP 10 for each completed extra kilometre. Both vehicle types cost the same.
-- `FARE-2` The night rate adds 10% of that sum if the moment of booking, in city time, is 21:00 or later or before 05:00. With this tariff every result is a whole peso.
+- `FARE-2` The night rate adds 10% of that sum if the moment of booking, in city time, is 21:00 or later or before 05:00. As long as nothing is booked, the moment counts in which the price is asked for. With this tariff every result is a whole peso.
 - `FARE-3` Only the server calculates prices. Distances are whole metres, money is decimal.
 - `FARE-4` The price parts are stored with the ride at booking and never recalculated.
 - `FARE-5` Every page that shows the passenger a price shows its parts, and at night "Dagupan time 22:40, night rate +10%".
@@ -118,12 +120,13 @@ Demo speed changes driving only. Offers, closing times, the night rate and all c
 
 **Page design**
 - `LOOK-1` Every page is one panel and one map. From 768 px width on, the panel stands left of the map and is 400 px wide. Below that it stands under the map, and the map keeps at least a third of the height. The two never overlap, only the panel scrolls, and nothing scrolls sideways. A dialog takes the place of the panel and does not darken the map; on the phone the panel then fills two thirds of the height. So nothing ever covers the OpenStreetMap credit or "invented data". The credit stands in the lower right corner of the map and "invented data" right above it, because side by side they do not fit into a narrow map. The map is made once and stays when the page changes. In the page source the panel comes first. Checked at two sizes: phone, 390 x 664 px (page area of an iPhone 14), and computer, 1,280 x 720 px (a small window).
-- `LOOK-2` One thing first. Every page state has one heading that says what is happening, at most one large figure (price, time, charge or body number) and at most one main button, the next step. Section 6 names them. Heading and figure are the largest texts in the panel, and no other button has the colour of the main button. All three are visible without scrolling at both sizes, and the main button keeps its place while data load. After a button has sent a command or changed the panel, the buttons of the panel rest until half a second after the answer or the change, so that a second tap never presses the next one too. Charge left and needed, "why this driver" and "live" can be read without a click.
+- `LOOK-2` One thing first. Every page state has one heading that says what is happening, at most one large figure (price, time, charge or body number) and at most one main button, the next step. Section 6 names them. Heading and figure are the largest texts in the panel, and no other button has the colour of the main button. All three are visible without scrolling at both sizes, and the main button keeps its place while data load. After a button has sent a command or changed the panel, the buttons of the panel rest until half a second after the answer or the change, and its fields do so for mouse and finger. So a second tap never presses the next one too. Charge left and needed, "why this driver" and "live" can be read without a click.
 - `LOOK-3` There is one look, a light one. Every colour, font, corner, shadow and duration has a name in `client/src/theme.css`. Tailwind's own colours are switched off there, and no other file under `client/src` holds a colour value. Fonts, icons and pictures, except the map tiles, come from the app itself.
 - `LOOK-4` Text has a contrast of at least 4.5:1, large text 3:1 (WCAG 2.2, level AA), and a solid background, also on the map. Every button and field is at least 44 x 44 px, the map's zoom buttons too, and shows a ring of at least 2 px when the keyboard reaches it. When the button that has the focus goes away, the heading of the panel gets it, so that the next Tab leads to the first button of the panel and not to the map. Excepted from size and ring are links inside a sentence, the map credit, and the markers, because the lists do the same job. Nothing is said by colour alone.
 - `LOOK-5` The map shows what matters now. From Matched until the ride ends it shows only the trike of this ride, and on the driver's pages always only the driver's own; otherwise it shows all trikes. It never mixes the two, or one trike would be drawn twice. The map starts with the whole city in view, all twelve stops and all stored routes, so that no trike drives out of the picture or under one of the map's own signs. Where the map is too low for that, as on a small phone held sideways, the city still gets half of its height. It returns to that when start, booking or `/driver` opens. When a page comes to Matched or DriverArrived, also by a reload, the map zooms to fit this trike, its line and the pickup; when it comes to InProgress, this trike, its line and the drop-off. Trike and stop then lie at least 24 px from the edge and clear of the zoom buttons, the credit and "invented data", and the map zooms no closer than step 16, where a phone shows about 900 m. Apart from that only the visitor moves the map.
 - `LOOK-6` Only three things move by themselves: trikes glide from one point to the next (section 2), the map takes a new view (`LOOK-5`), and the panel fades to a new state. The last two take at most 300 ms and never delay a button. If the visitor's system asks for less motion, nothing glides, slides or fades: trikes jump to their next point, and the map jumps to its new view.
-- `LOOK-7` On the map a stop is a dot with its name, and a trike has one of two shapes, one for regular trikes and one for e-trikes. Trikes at a stop stand side by side above it. A driving trike lies with its middle on its point. A name appears only where it covers no other name, no stop, not the place right above a stop, where trikes stand, and none of the map's own signs (zoom buttons, credit, "invented data"); otherwise the stop is only a dot. Trikes are drawn over names. For screen readers every marker is an image with a name: the name of the stop, "Regular trike" or "E-trike".
+- `LOOK-7` On the map a stop is a dot with its name, and a trike has one of two shapes, one for regular trikes and one for e-trikes. Trikes at a stop stand side by side above it. A driving trike lies with its middle on its point. A name appears only where it covers no other name, no stop, not the place right above a stop, where trikes stand, and none of the map's own signs (zoom buttons, credit, "invented data"); otherwise the stop is only a dot. Trikes are drawn over names (exception: `LOOK-8`). For screen readers every marker is an image with a name: the name of the stop, "Regular trike" or "E-trike".
+- `LOOK-8` On the booking page a click on the map chooses a stop: the one whose name is hit, otherwise the nearest one within the distance of section 2. The two lists in the panel show the same choice. The first click sets the pickup, the second the drop-off, and the third starts again with the pickup. If one of the two has been chosen in its list, the click sets the other one. As long as one is missing, a click on the one that is chosen changes nothing, and a double click (section 2), which also zooms the map, counts once. The pickup is a filled dot and the drop-off a filled square. On this page the trip matters most, so both lie with their names over the trikes and the other stops, and their names find their place before all others (`LOOK-7`). Once there is a price, the line of the trip connects the two. The lists in the panel carry the same two signs. For screen readers the images are called "Pickup: " or "Drop-off: " with the name of the stop, and the line is called "Trip".
 
 ## 4. Ride states
 
@@ -161,7 +164,7 @@ The access test reads this table. A route without a row turns it red, and so doe
 | `GET /api/auth/me` | public | 204 when nobody is signed in | M3a |
 | `POST /api/auth/logout` | signed in | | M3a |
 | `POST /api/auth/register` | public | 400 and 409; M3c adds their codes before its tests are written | M3c |
-| `GET /api/fares/estimate` | passenger | 400 `same-stop`, `unknown-stop`, `people-out-of-range` | M3b |
+| `GET /api/fares/estimate` (`pickup`, `dropOff`, `people`) | passenger | 400 `unknown-stop`, `same-stop`, `people-out-of-range`, looked for in this order | M3b |
 | `POST /api/rides` | passenger | 400 as above and `unknown-type`, 409 `ride-already-open` | M4a |
 | `GET /api/rides/current` | passenger | 204 without open ride | M4a |
 | `GET /api/rides/{id}` | passenger and driver of the ride, also afterwards | | M4a |
@@ -180,6 +183,8 @@ A path whose last part contains a dot counts as a file. Where somebody must be s
 **Stops and trikes** (`GET /api/stops`, `GET /api/map/trikes`): a `point` is `latitude` and `longitude` in degrees. `type` is `regular` or `e-trike`. The `id` of a trike on the map is drawn at random when the trike is created and then never changes. Neither the answer nor its order says anything about driver, body number or charge.
 
 **Who is signed in** (`POST /api/auth/login`, `GET /api/auth/me`): `id`, `name` as pages show it, and `role`, which is `passenger` or `driver`.
+
+**The price of a trip** (`GET /api/fares/estimate`): asked with the `id` of both stops and the number of people. The answer has `metres` and `line` of the stored route, the line as a list of points; `price` with the amounts `first` (the first 2 km), `extra`, `night` and `total` in pesos, and with `extraKilometres` (how many are charged) and `nightPercent` (0 by day); and `cityTime`, the city time that has decided about the night rate, for example `22:40`.
 
 **The ride response** (`GET /api/rides/{id}`, also the answer to booking and to `/api/rides/current`): id; state; stops; wished vehicle type; number of people; trip in metres and its line; price parts, total, city time of booking (M4a). Time of each step; from Matched on name, body number, vehicle type and "simulated"; from then until the ride ends also the trike's point, in Matched and InProgress the seconds to arrival in the viewer's time until the trike is there (also before it sets off) and, while it drives, the line of its leg and whether that is still an earlier leg (M4b). Fee for cancelling now, afterwards the recorded fee and who ended the ride; why this driver was asked (approach, people first or not); skipped drivers with vehicle type, approach and reason, without name, body number or id (M6). Closing time from the moment the person's next step is possible (M8).
 
@@ -208,9 +213,9 @@ From M4d on the look test reads this table as the access test reads section 5: a
 
 | Page and state | Shows | Buttons | From |
 |---|---|---|---|
-| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (`LOOK-7`), OpenStreetMap credit, "invented data", from M2b on "invented data, time-lapse x8". "One moment" in small print while something is still loading; asking again for the trikes or for the person does not count. If stops, trikes, version or the answer who is signed in do not come, or if signing in or out fails, one notice says "That did not work", and the map stays, with the trikes of the last answer. The notice goes away by itself once the missing answer comes | Try again, only after a failure; it asks again only for what is missing, and repeats a sign-in or sign-out that has failed. **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a), or with an account of their own (M3c). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees "Signed in as ...", **a button for that page** and "sign out" | M2a |
+| Start `/` | **"Book a tricycle in Dagupan"**, one sentence that this is a demo with invented people, name and version of the app in small print; map with stops and all trikes that are online (`LOOK-7`), OpenStreetMap credit, "invented data", from M2b on "invented data, time-lapse x8". "One moment" in small print while something is still loading; asking again for the trikes or for the person does not count. If stops, trikes, version or the answer who is signed in do not come, or if signing in or out fails, one notice says "That did not work", and the map stays, with the trikes of the last answer. The notice goes away by itself once the missing answer comes | Try again, only after a failure; it asks again only for what is missing, and repeats a sign-in or sign-out that has failed. **Sign in as passenger** (M3a, `passenger1`), as driver with a regular trike or an e-trike (M7a), or with an account of their own (M3c). Signing in leads to `/book` (from M3b on) or `/driver`, after an expired session back to the same page. A signed-in person sees **a button for that page** ("Choose a trip" for a passenger), "Signed in as ..." and "sign out" | M2a |
 | Create an account, or sign in with it (M3c completes this row before its tests are written) | **"Create your account"** or **"Sign in"**; name and password, and the advice not to take a password that is used elsewhere | **Create account** or **sign in** | M3c |
-| Booking `/book` | **"Where to?"**, **total price**; two stop lists, before the map in keyboard order; the first click on the map sets the pickup and the second the drop-off; people; vehicle type with "any" preselected (M6); price parts; trip line. Refreshed every minute | **Book** (M4b) | M3b |
+| Booking `/book` | **"Where to?"**; the stop lists "Pickup" and "Drop-off" and the number of people, at first 1, all before the map in keyboard order; clicks on the map as in `LOOK-8`; vehicle type with "any" preselected (M6). The place of the large figure is never empty. As long as a stop is missing it says "Choose pickup and drop-off, in the lists or on the map", for the same stop twice "Pickup and drop-off are the same stop", and while the price is on its way "One moment". Then it shows the **total price**, such as "PHP 66", and with it come the price parts ("First 2 km, 2 people", "1 extra km", and at night as in `FARE-5`), the length of the trip in metres and its line on the map. The place of the parts stays free while a price is on its way, so that the map keeps its size on a phone (`LOOK-5`), and "try again" stays where it is while the page asks again. The page asks again in the interval of section 2 and when its tab becomes visible; meanwhile the old price stays. When an answer does not come, the place says "No price right now", because the old price may have changed. Then, and when stops, trikes or the answer who is signed in do not come or signing out fails, the notice of the start page appears. At the end "Signed in as ..." and "sign out". Whoever is not signed in as a passenger sees the start page here | Try again, only after a failure. **Book** (M4b) | M3b |
 | Ride `/ride/{id}`, Requested | **"Searching"** | Cancel (M6) | M4c |
 | Matched | **"Your trike is on its way"**, **time to arrival**; driver card, own trike on the map; "finishing a trip nearby first" if so | Cancel (M6) | M4c |
 | DriverArrived | **"Your trike is here"**, **body number** | Cancel, PHP 20 (M6) | M4c |
@@ -228,7 +233,7 @@ From M4d on the look test reads this table as the access test reads section 5: a
 
 ## 7. Worked examples
 
-**Not signed off yet.** Before M3b the owner compares the tariff in section 2 with page 3 of the [ordinance](https://sp.dagupan.gov.ph/wp-content/uploads/2026/01/O2355-2025.pdf), a scan that only the audit has read so far. The second list there, "Special Hire", is the right one, because it covers rides "by passenger request". Then the owner writes "Signed off" here. The tests use exactly these examples.
+**Signed off** by the owner on 2026-12-31, after comparing the tariff in section 2 with page 3 of the [ordinance](https://sp.dagupan.gov.ph/wp-content/uploads/2026/01/O2355-2025.pdf#page=3), a scan. The second list there, "Special Hire", is the right one, because it covers rides "by passenger request". The tests use exactly these examples.
 
 **Fares** (checked by two independent calculations)
 
@@ -249,8 +254,6 @@ From M4d on the look test reads this table as the access test reads section 5: a
 | 5,000 m | 4 | 04:59 | 80 | 30 | 11 | **121** |
 | 5,000 m | 4 | 05:00 | 80 | 30 | 0 | **110** |
 
-If Q3 is answered "per person", `FARE-1` and its row in section 2 charge PHP 10 per person for each completed extra kilometre. 5,000 m by day then cost PHP 110 for two people instead of 80, and PHP 200 for four instead of 110. This table is recalculated.
-
 **Battery**
 
 | Approach | Trip | Needed | Charge | Result |
@@ -270,7 +273,8 @@ If Q3 is answered "per person", `FARE-1` and its row in section 2 charge PHP 10 
 
 ## 8. Demo data
 
-- Stops, routes and fleet stand in the folder `data`. Each file names its date, its source and its licence. The tables below name the same stops and trikes.
+- Stops, routes, fleet and tariff stand in the folder `data`. Each file names its date, its source and its licence. The tables below name the same stops and trikes, section 2 the same tariff.
+- The ordinance says more than the app uses: a discount of 20% for senior citizens, people with disabilities and students who show an ID, PHP 10 for luggage of 50 kg or more, and the option of fixed fares between zones. The demo ignores that, and the README says so.
 - Simulated drivers: ten, as in `MOVE-3`. Regular trikes have four seats, e-trikes four, one roaming e-trike three.
 - The two trikes for people belong to the fleet from the first start on. They stand offline at the central stop until `driver1` or `driver2` goes online.
 - For people: the five accounts in the last table of this section. Their password is published in the README. Fixed ids. Created only when the setting `Demo__SeedAccounts` is on. Like `Demo__PeopleFirst` it is on in the compose file and in the launch profile that `dotnet watch` uses, and off by default.

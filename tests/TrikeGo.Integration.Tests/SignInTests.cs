@@ -188,7 +188,7 @@ public sealed class SignInTests(PostGisServer database) : IAsyncLifetime
     [Fact(DisplayName = "ACCESS-1 A route for drivers refuses nobody with 401 and a passenger with 403, and lets a driver in")]
     public async Task The_wrong_role_is_refused()
     {
-        // The app has no route for one role yet, so this test brings its own.
+        // The app has no route for drivers yet, so this test brings its own.
         await using var server = _server.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
             services.AddControllers().AddApplicationPart(typeof(DriversOnlyController).Assembly)));
         using var browser = server.CreateClient();

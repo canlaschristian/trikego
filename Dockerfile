@@ -18,7 +18,7 @@ COPY data/ data/
 RUN dotnet publish src/TrikeGo.Api --no-restore --configuration Release --output /app
 
 # The default image is based on Ubuntu. Alpine and chiseled images have no time zone data,
-# and the night rate will need it.
+# and the night rate needs it.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=server /app ./
