@@ -18,8 +18,24 @@ public sealed class Tariff
 
     public required TimeZoneInfo TimeZone { get; init; }
 
-    public TimeOnly CityTimeAt(DateTimeOffset moment) => throw new NotImplementedException();
+    public TimeOnly CityTimeAt(DateTimeOffset moment) =>
+        TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, TimeZone).DateTime);
 
     /// <summary>The price of a ride that is booked at this moment (FARE-1, FARE-2).</summary>
-    public PriceParts PriceOf(int metres, int people, DateTimeOffset bookedAt) => throw new NotImplementedException();
+    public PriceParts PriceOf(int metres, int people, DateTimeOffset bookedAt)
+    {
+        var first = FirstTwoKilometresByPeople[people];
+        var extraKilometres = Math.Max(0, (metres - 2_000) / 1_000);
+        var extra = extraKilometres * ExtraKilometre;
+        var nightPercent = CityTimeAt(bookedAt).IsBetween(NightFrom, NightTo) ? NightPercent : 0;
+
+        return new PriceParts
+        {
+            First = first,
+            ExtraKilometres = extraKilometres,
+            Extra = extra,
+            NightPercent = nightPercent,
+            Night = (first + extra) * nightPercent / 100,
+        };
+    }
 }

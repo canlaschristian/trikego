@@ -6,8 +6,6 @@ public sealed class Route
     /// <summary>Eight times 20 km/h, in metres per second (docs/spec.md, section 2).</summary>
     private const double DemoSpeed = 8 * 20 / 3.6;
 
-    private readonly IReadOnlyList<GeoPoint> _line;
-
     /// <summary>For each point of the line, how long the line is up to there.</summary>
     private readonly double[] _lengths;
 
@@ -16,7 +14,7 @@ public sealed class Route
         From = from;
         To = to;
         Metres = metres;
-        _line = line;
+        Line = line;
         _lengths = new double[line.Count];
         for (var index = 1; index < line.Count; index++)
         {
@@ -30,6 +28,8 @@ public sealed class Route
 
     public int Metres { get; }
 
+    public IReadOnlyList<GeoPoint> Line { get; }
+
     /// <summary>How long a trike takes at demo speed.</summary>
     public TimeSpan Duration => TimeSpan.FromSeconds(Metres / DemoSpeed);
 
@@ -38,19 +38,19 @@ public sealed class Route
     {
         if (time <= TimeSpan.Zero)
         {
-            return _line[0];
+            return Line[0];
         }
 
         if (time >= Duration)
         {
-            return _line[^1];
+            return Line[^1];
         }
 
         // The first point that still lies ahead. It is never as far as the point before it, although
         // stored lines name some points twice. So nothing is divided by 0 here.
         var driven = time / Duration * _lengths[^1];
         var next = Array.FindIndex(_lengths, length => length > driven);
-        var (last, ahead) = (_line[next - 1], _line[next]);
+        var (last, ahead) = (Line[next - 1], Line[next]);
         var part = (driven - _lengths[next - 1]) / (_lengths[next] - _lengths[next - 1]);
         return new GeoPoint(
             last.Latitude + part * (ahead.Latitude - last.Latitude),

@@ -5,9 +5,11 @@ using Serilog;
 using TrikeGo.Api;
 using TrikeGo.Api.Health;
 using TrikeGo.Application.About;
+using TrikeGo.Application.Fares;
 using TrikeGo.Application.Fleet;
 using TrikeGo.Application.Map;
 using TrikeGo.Application.Stops;
+using TrikeGo.Domain;
 using TrikeGo.Infrastructure;
 using TrikeGo.Infrastructure.Accounts;
 using TrikeGo.Infrastructure.Data;
@@ -27,6 +29,7 @@ builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddCityData(dataFolder);
 builder.Services.AddSignIn();
 builder.Services.AddScoped<GetAbout>();
+builder.Services.AddScoped<GetEstimate>();
 builder.Services.AddScoped<GetStops>();
 builder.Services.AddScoped<GetTrikes>();
 builder.Services.AddScoped<MoveTrikes>();
@@ -39,6 +42,9 @@ builder.Services.AddHealthChecks()
     .AddCheck("database", new DatabaseHealthCheck(connectionString), timeout: TimeSpan.FromSeconds(4));
 
 var app = builder.Build();
+
+// Read now, so that a fault in the tariff or missing time zone data shows at the start and not with the first price.
+app.Services.GetRequiredService<Tariff>();
 
 // The database is brought up to date and has its trikes before the loop starts and the first request is answered.
 await using (var scope = app.Services.CreateAsyncScope())

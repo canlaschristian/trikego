@@ -16,5 +16,5 @@ public sealed class PriceParts
 
     public required decimal Night { get; init; }
 
-    public decimal Total => throw new NotImplementedException();
+    public decimal Total => First + Extra + Night;
 }
