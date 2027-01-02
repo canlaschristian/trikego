@@ -2,7 +2,7 @@
 
 A demo of a ride-hailing app for tricycles, the motorcycles with a sidecar that serve as taxis in many towns of the Philippines. This is a portfolio project: the people and rides in it are invented.
 
-**Under construction.** So far one command starts the database and the app, and the start page shows a map of Dagupan with twelve stops and ten trikes. Six of them drive from stop to stop by themselves, the other four wait at theirs. One click signs you in as a passenger, but there is nothing to book yet. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
+**Under construction.** So far one command starts the database and the app, and the start page shows a map of Dagupan with twelve stops and ten trikes. Six of them drive from stop to stop by themselves, the other four wait at theirs. One click signs you in as a passenger. Then you choose pickup, drop-off and the number of people, in lists or on the map, and see what the trip costs. There is no button to book it yet. What comes next is in the [milestones](docs/milestones.md); how the app will behave is in the [specification](docs/spec.md).
 
 ## Start
 
@@ -43,9 +43,9 @@ The start page has a button that signs you in as a passenger, with nothing to ty
 
 ## What is real here, and what is not
 
-- **Real:** the city, its streets and the twelve places that serve as stops. The project has no connection with these places. Your browser loads the map pictures from openstreetmap.org.
+- **Real:** the city, its streets, the twelve places that serve as stops, and the fares, which follow the list "Special Hire" in the city's [Ordinance 2355-2025](https://sp.dagupan.gov.ph/wp-content/uploads/2026/01/O2355-2025.pdf#page=3). The project has no connection with the city or these places. Your browser loads the map pictures from openstreetmap.org.
 - **Invented:** all drivers, body numbers and battery charges. Whether e-trikes run in Dagupan was not checked.
-- **Simplified:** the trikes drive on car routes, eight times as fast as a real one. About two thirds of the length of these routes lies on numbered national roads, where real tricycles are reportedly not allowed. The demo ignores that.
+- **Simplified:** the trikes drive on car routes, eight times as fast as a real one. About two thirds of the length of these routes lies on numbered national roads, where real tricycles are reportedly not allowed. The demo ignores that. It also ignores what else the ordinance says: 20% off for senior citizens, people with disabilities and students who show an ID, PHP 10 for luggage of 50 kg or more, and fixed fares between zones. At night the ordinance allows up to 10% more; the demo always adds 10%.
 
 ## Licence
 

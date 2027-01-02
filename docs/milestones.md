@@ -15,7 +15,7 @@ How far the work is stands in the column "Status" below. This plan replaces the 
 | [M2a](#m2a-stops-and-map) | Stops and map | P0 | L | M1, Q2, Q4 | City map with parked trikes | Verified Complete |
 | [M2b](#m2b-moving-trikes) | Moving trikes | P0 | M | M2a, Q5 | A city in motion | Partially Complete |
 | [M3a](#m3a-sign-in-and-access) | Sign-in and access | P0 | M | M2b, Q6, Q7, Q8 | Sign-in with one click | Partially Complete |
-| [M3b](#m3b-see-a-price) | See a price | P0 | M | M3a, Q3, approved examples | Price for any trip | Not Started |
+| [M3b](#m3b-see-a-price) | See a price | P0 | M | M3a, Q3, approved examples | Price for any trip | Verified Complete |
 | [M3c](#m3c-accounts-for-visitors) | Accounts for visitors | P1 | M | M3b | A visitor comes back with an account of their own | Not Started |
 | [M4a](#m4a-book-a-trike-one-winner) | Book a trike: one winner | P0 | L | M3b | The race test | Not Started |
 | [M4b](#m4b-the-ride-runs) | The ride runs | P0 | L | M4a, Q9 | A ride as plain text | Not Started |
@@ -52,7 +52,7 @@ The entries follow one after the other: M0 > M1 > M2a > M2b > M3a > M3b > M3c > 
 
 ## Cut order
 
-If time runs short, cut from the top: (1) "my rides", (2) the test-request button, (3) the forced collisions and the driver messages of M8 (the row version from M4a stays), (4) choosing stops on the map, as long as M3b is not built (the list stays). Inside M4d the fade of the panel goes first, then drafts two and three (the owner then says yes or no to the first). Remove what is cut from the spec too, above all from its tables, because tests read them.
+If time runs short, cut from the top: (1) "my rides", (2) the test-request button, (3) the forced collisions and the driver messages of M8 (the row version from M4a stays). Inside M4d the fade of the panel goes first, then drafts two and three (the owner then says yes or no to the first). Remove what is cut from the spec too, above all from its tables, because tests read them.
 
 **Never cut:** the one-command start, the simulator, the race test, the battery rule with its reason on the page, the live push, the two layouts and the look test with its counter-test, the access test, the two-browser test, the decision records, the README.
 
@@ -187,7 +187,7 @@ P0 · M · needs M2b, Q6, Q7, Q8 · **Partially Complete**: ADR 2 is missing
 
 ### M3b See a price
 
-P0 · M · needs M3a, Q3, the owner's approval of the worked examples · **Not Started**
+P0 · M · needs M3a, Q3, the owner's approval of the worked examples · **Verified Complete**
 
 - **Objective:** A passenger picks two stops and the number of people and sees the server's price with its parts.
 - **Scope:** In: tariff as data, price function, estimate, form. Not in: a "Book" button (M4b), vehicle choice (M6).
@@ -199,10 +199,10 @@ P0 · M · needs M3a, Q3, the owner's approval of the worked examples · **Not S
 - **Deliverables:** price function, estimate route, booking form without booking.
 - **Tests:** unit tests from the worked examples, server tests, component test of the price panel.
 - **Accepted when:**
-  - [ ] All 14 fares of spec section 7 pass with the computer's clock zone set to UTC; one day fare and one night fare also pass over HTTP on a fake clock.
-  - [ ] The same stop twice, an unknown stop, 0 and 5 people give 400 with the code of the spec; a driver gets 403.
-  - [ ] Component test: the panel shows the server's amount and parts, loading, an error with "try again", and at night the city time with "+10%".
-  - [ ] Component test: signing in as passenger leads to `/book`; list and map click set the same two stops; the third click starts again with the pickup.
+  - [x] All 14 fares of spec section 7 pass with the computer's clock zone set to UTC; one day fare and one night fare also pass over HTTP on a fake clock.
+  - [x] The same stop twice, an unknown stop, 0 and 5 people give 400 with the code of the spec; a driver gets 403.
+  - [x] Component test: the panel shows the server's amount and parts, loading, an error with "try again", and at night the city time with "+10%".
+  - [x] Component test: signing in as passenger leads to `/book`; list and map click set the same two stops; the third click starts again with the pickup.
 - **Done when:** nothing on top.
 - **Risks:** The ordinance does not say clearly whether the extra kilometre is per person (Q3). Another answer multiplies the extra kilometres by the number of people: `FARE-1`, its row in section 2 of the spec and the examples change together.
 
