@@ -115,8 +115,11 @@ describe('Booking page', () => {
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     api.expectOne('/api/stops').flush(stops);
-    answerOthers(person);
-    await fixture.whenStable();
+    // One answer can lead to the next question: without a passenger the start page opens and asks for the version.
+    while (!fixture.isStable()) {
+      answerOthers(person);
+      await new Promise((goOn) => setTimeout(goOn));
+    }
   };
 
   beforeEach(() => {
@@ -204,7 +207,7 @@ describe('Booking page', () => {
       expect(notice()).toBeNull();
     });
 
-    it('FARE-5 asks for the price again every minute, and the old one stays until the answer comes', async () => {
+    it('LIVE-3 asks for the price again every minute, and the old one stays until the answer comes', async () => {
       choose('Pickup', 'North');
       choose('Drop-off', 'South');
       await answer(byDay);
@@ -218,7 +221,7 @@ describe('Booking page', () => {
       expect(figure()).toBe('PHP 47');
     });
 
-    it('FARE-5 an old price goes away when the new one does not come, and the notice goes away with the next answer', async () => {
+    it('M3b-3 an old price goes away when the new one does not come, and the notice goes away with the next answer', async () => {
       choose('Pickup', 'North');
       choose('Drop-off', 'South');
       await answer(byDay);

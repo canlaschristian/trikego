@@ -43,6 +43,8 @@ const signIn = async (page: Page, address: string) => {
   await expect(heading(page)).toHaveText('Where to?');
   await expect(page).toHaveURL('/book');
   await expect(onTheMap(page, NORTH)).toBeVisible();
+  // Until half a second later fields and buttons rest (LOOK-2). Playwright would repeat a click then, and scroll the panel meanwhile.
+  await expect(button(page, 'Sign out')).toBeEnabled();
 };
 
 let faults: string[];
@@ -130,33 +132,38 @@ test('M3b-4, LOOK-8 clicks on the map choose the stops in the lists, also on a n
 
   // A double click counts once. It also zooms the map.
   await list(page, 'Drop-off').selectOption('Choose a stop');
-  const { x, y } = await middle(stop(page, SOUTH));
-  await page.mouse.dblclick(x, y);
+  // Without a price the panel is lower. So the map first has to come back to the size and the view that it had above.
+  const south = dots[STOPS.indexOf(SOUTH)];
+  await expect.poll(async () => distance(await middle(stop(page, SOUTH)), south)).toBeLessThan(1);
+  await page.mouse.dblclick(south.x, south.y);
   await expect(figure(page)).toHaveText(PRICE);
   expect(await chosen(page)).toEqual([NORTH, SOUTH]);
 });
 
 test('LOOK-8 a name that has no room on the map gets it once its stop is chosen', async ({ page }) => {
+  // Two invented stops, at the west and the east edge of the city. Beside the panel the map is so narrow that
+  // their names have room only towards the middle, and there is room for one of them.
+  const [west, east] = ['A stop at the western edge', 'A stop at the eastern edge'];
+  await page.setViewportSize({ width: 790, height: 720 });
+  await page.route('**/api/stops', async (route) => {
+    const [north] = await (await route.fetch()).json();
+    await route.fulfill({
+      json: [
+        north,
+        { id: 'west', name: west, point: { latitude: 16.05, longitude: 120.3212 } },
+        { id: 'east', name: east, point: { latitude: 16.05, longitude: 120.3533 } },
+      ],
+    });
+  });
   await signIn(page, '/');
   const text = (name: string) => map(page).getByText(name, { exact: true });
-  const hidden: string[] = [];
-  for (const name of STOPS) {
-    if (!await text(name).isVisible()) {
-      hidden.push(name);
-    }
-  }
+  await expect(text(west)).toBeVisible();
+  await expect(text(east)).toBeHidden();
 
-  // Some find no room even then, because a name covers no other stop.
-  const shown: string[] = [];
-  for (const name of hidden) {
-    await list(page, 'Pickup').selectOption(name);
-    await expect(onTheMap(page, `Pickup: ${name}`)).toBeVisible();
-    if (await text(name).isVisible()) {
-      shown.push(name);
-    }
-  }
+  await list(page, 'Drop-off').selectOption(east);
 
-  expect(shown.length, `of ${hidden.join(', ')}`).toBeGreaterThan(0);
+  await expect(text(east)).toBeVisible();
+  await expect(text(west)).toBeHidden();
 });
 
 test('LOOK-5 the map returns to the whole city when another page opens', async ({ page }) => {
@@ -185,8 +192,9 @@ test('LOOK-2 a second tap right after signing in reaches no field of the form', 
   await button(page, 'Sign in as passenger').click();
   await expect.poll(async () => {
     await page.clock.runFor(20);
-    return heading(page).textContent();
-  }).toBe('Where to?');
+    // Between two pages there is no heading for a moment. To wait for it would never end, because the time stands still.
+    return heading(page).allTextContents();
+  }).toEqual(['Where to?']);
   const tap = async () => {
     const { x, y } = await middle(list(page, 'Pickup'));
     await page.mouse.click(x, y);
