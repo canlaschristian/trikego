@@ -1,0 +1,78 @@
+<h1 tabindex="-1" class="text-2xl font-semibold outline-none">Where to?</h1>
+
+<!-- As high as the price, so that the fields below never move. -->
+<p role="status" class="flex min-h-12 items-center">
+  @if (!complete()) {
+    Choose pickup and drop-off, in the lists or on the map
+  } @else if (sameStop()) {
+    Pickup and drop-off are the same stop
+  } @else if (estimate.hasValue()) {
+    <span class="text-4xl font-semibold">PHP {{ estimate.value().price.total }}</span>
+  } @else if (estimate.isLoading()) {
+    One moment
+  } @else {
+    No price right now
+  }
+</p>
+
+<!-- The fields rest together with the buttons, but only for mouse and finger (LOOK-2). -->
+<div class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2" [class.pointer-events-none]="buttons.resting()">
+  @for (list of lists; track list.label) {
+    <label [attr.for]="list.label" class="flex items-center gap-2">
+      <span aria-hidden="true" class="size-3 {{ list.sign }}"></span>{{ list.label }}
+    </label>
+    <select
+      #field
+      [id]="list.label"
+      class="min-h-11 min-w-0 rounded-box border border-line bg-panel px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+      [value]="list.stop()"
+      (change)="list.stop.set(field.value)"
+    >
+      <option value="">Choose a stop</option>
+      @for (stop of stops.hasValue() ? stops.value() : []; track stop.id) {
+        <option [value]="stop.id">{{ stop.name }}</option>
+      }
+    </select>
+  }
+
+  <span id="people">People</span>
+  <div role="radiogroup" aria-labelledby="people" class="flex gap-2">
+    @for (number of [1, 2, 3, 4]; track number) {
+      <label class="relative grid place-items-center">
+        <input
+          type="radio"
+          name="people"
+          class="peer size-11 appearance-none rounded-box border border-line outline-offset-2 checked:border-body checked:bg-body focus-visible:outline-2 focus-visible:outline-focus"
+          [checked]="people() === number"
+          (change)="people.set(number)"
+        />
+        <span class="pointer-events-none absolute peer-checked:font-semibold peer-checked:text-panel">{{ number }}</span>
+      </label>
+    }
+  </div>
+</div>
+
+@if (estimate.hasValue()) {
+  @let price = estimate.value().price;
+  <div class="flex flex-col gap-1 text-sm">
+    <ul aria-label="Price parts" class="flex flex-col gap-1">
+      <li class="flex justify-between gap-4">
+        <span>First 2 km, {{ people() }} {{ people() === 1 ? 'person' : 'people' }}</span>&ngsp;<span>PHP {{ price.first }}</span>
+      </li>
+      @if (price.extraKilometres) {
+        <li class="flex justify-between gap-4">
+          <span>{{ price.extraKilometres }} extra km</span>&ngsp;<span>PHP {{ price.extra }}</span>
+        </li>
+      }
+      @if (price.nightPercent) {
+        <li class="flex justify-between gap-4">
+          <span>Dagupan time {{ estimate.value().cityTime }}, night rate +{{ price.nightPercent }}%</span>&ngsp;<span>PHP {{ price.night }}</span>
+        </li>
+      }
+    </ul>
+    <p class="text-quiet">Length of the trip: {{ estimate.value().metres | number }} m</p>
+  </div>
+}
+
+<app-notice [ofPage]="estimate" />
+<app-signed-in />

@@ -4,8 +4,8 @@
     @if (session.somebodyElse()) {
       <app-changed-person />
     } @else {
-      <app-start-page />
+      <router-outlet />
     }
   </main>
-  <app-city-map class="min-h-1/3 flex-1" [stops]="stops()" [trikes]="trikes()" />
+  <app-city-map class="min-h-1/3 flex-1" [stops]="stops()" [trikes]="trikes()" [page]="page()" />
 </div>

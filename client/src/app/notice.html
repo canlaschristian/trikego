@@ -1,0 +1,13 @@
+@if (failed()) {
+  <div role="alert" class="flex flex-col items-start gap-3 rounded-box border border-line p-4">
+    <p>That did not work</p>
+    <button
+      type="button"
+      class="min-h-11 rounded-box border border-line px-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+      [attr.aria-disabled]="buttons.resting()"
+      (click)="buttons.press(() => tryAgain())"
+    >
+      Try again
+    </button>
+  </div>
+}

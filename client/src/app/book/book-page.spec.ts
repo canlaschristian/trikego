@@ -333,6 +333,21 @@ describe('Booking page', () => {
       expect(chosen()).toEqual(['North', 'Choose a stop']);
     });
 
+    it('LOOK-8 both signs lie over the other stops and the trikes', async () => {
+      vi.advanceTimersByTime(3_000);
+      fixture.detectChanges();
+      api.expectOne('/api/map/trikes').flush([{ id: 'trike', type: 'regular', point: stops[2]!.point }]);
+      await fixture.whenStable();
+      click('North');
+      click('Middle');
+
+      // Leaflet stacks its markers by the z-index of their outer elements.
+      const [pickup, dropOff, ...others] = ['Pickup: North', 'Drop-off: Middle', 'South', 'Regular trike']
+        .map((name) => Number(onTheMap(name)!.parentElement!.style.zIndex));
+
+      expect(Math.min(pickup!, dropOff!)).toBeGreaterThan(Math.max(...others));
+    });
+
     it('LOOK-8 after signing out the start page appears, and the trip is no longer on the map', async () => {
       click('North');
       click('South');
@@ -350,6 +365,25 @@ describe('Booking page', () => {
       // The start page does nothing with a click on a stop.
       click('North');
       expect(onTheMap('North')).toBeDefined();
+    });
+
+    it('ACCESS-4 when somebody else has signed in, the trip of the first person is no longer on the map', async () => {
+      click('North');
+      click('South');
+      await answer(byDay);
+
+      later(15_000, edgar);
+      await fixture.whenStable();
+
+      expect(heading()).toBe('You are now signed in as Edgar P.');
+      expect(onTheMap('Trip')).toBeUndefined();
+      expect(onTheMap('Pickup: North')).toBeUndefined();
+      expect(onTheMap('North')).toBeDefined();
+
+      // A driver has no page of their own yet.
+      await press('Continue');
+      await expect.poll(() => TestBed.inject(Router).url).toBe('/');
+      expect(heading()).toBe('Book a tricycle in Dagupan');
     });
   });
 

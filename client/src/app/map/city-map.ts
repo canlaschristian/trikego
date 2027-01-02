@@ -1,10 +1,11 @@
 import {
-  afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, signal, untracked, viewChild,
-  ViewEncapsulation,
+  afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, linkedSignal, signal, untracked,
+  viewChild, ViewEncapsulation,
 } from '@angular/core';
 import * as L from 'leaflet';
 import { GeoPoint, Stop, Trike } from './city-data';
-import { DOT, endGlide, GAP, glide, stopElement, TRIKE, trikeElement } from './marker-elements';
+import { PageOnMap } from './map-view';
+import { DOT, endGlide, GAP, glide, SIGN, stopElement, TRIKE, trikeElement } from './marker-elements';
 import { Box, placeNames } from './place-names';
 
 /** South-west and north-east corner of the city. All stops and stored routes lie between them, and a browser test checks that. */
@@ -12,6 +13,12 @@ const CITY = L.latLngBounds([16.0171, 120.3212], [16.0832, 120.3533]);
 
 /** The space around the city in pixels, so that three trikes also fit side by side above a stop at its edge. */
 const SPACE = 40;
+
+/** A click counts for a stop up to so many pixels away (docs/spec.md, section 2). */
+const REACH = 22;
+
+/** Two clicks on the same stop within so many milliseconds are a double click. */
+const DOUBLE_CLICK = 500;
 
 /** Leaflet's marker lies on the point of the trike, and the picture in it may stand beside. */
 interface ShownTrike {
@@ -34,21 +41,37 @@ interface ShownTrike {
 export class CityMap {
   readonly stops = input.required<Stop[]>();
   readonly trikes = input.required<Trike[]>();
+  /** What the open page wants to have on the map. */
+  readonly page = input<PageOnMap>();
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly sign = viewChild.required<ElementRef<HTMLElement>>('sign');
 
   private readonly map = L.map(this.host, { zoomSnap: 0.1, trackResize: false });
   private readonly stopLayer = L.layerGroup().addTo(this.map);
+  private readonly tripLayer = L.layerGroup().addTo(this.map);
   private readonly shownTrikes = new Map<string, ShownTrike>();
   private lastAnswer: Trike[] = [];
-  private readonly stopMarkers = computed(() =>
-    this.stops().map((stop) => ({ place: toLatLng(stop.point), ...stopElement(stop.name) })));
+  private lastClick: { stop?: string; time: number } = { time: 0 };
+  private readonly stopMarkers = computed(() => {
+    const trip = this.page()?.trip;
+    const [pickup, dropOff] = [trip?.pickup(), trip?.dropOff()];
+    const markers = this.stops().map(({ id, name, point }) => {
+      const chosen = id === pickup ? 'Pickup' : id === dropOff ? 'Drop-off' : undefined;
+      return { id, chosen, place: toLatLng(point), size: chosen ? SIGN : DOT, ...stopElement(name, chosen) };
+    });
+    // The first ones find a place for their names first (LOOK-8).
+    return [...markers.filter(({ chosen }) => chosen), ...markers.filter(({ chosen }) => !chosen)];
+  });
 
   // Two counters: an effect that reads one of them runs again whenever it goes up.
-  private readonly resized = signal(0);
+  private readonly fitDue = signal(0);
   private readonly viewChanged = signal(0);
-  private readonly movedByVisitor = signal(false);
+  /** Whether the visitor has moved the map since this page opened. */
+  private readonly movedByVisitor = linkedSignal<PageOnMap | undefined, boolean>({
+    source: this.page,
+    computation: (page, previous) => !page && !!previous?.value,
+  });
 
   constructor() {
     this.map.attributionControl.setPrefix(false);
@@ -59,9 +82,12 @@ export class CityMap {
 
     this.map.on('moveend', () => this.viewChanged.update((count) => count + 1));
     this.map.on('movestart', () => this.movedByVisitor.set(true));
+    // As long as the map zooms, Leaflet ignores every other view. So a page that opens meanwhile gets the whole city only now.
+    this.map.on('zoomend', () => this.movedByVisitor() || this.fitDue.update((count) => count + 1));
+    this.map.on('click', (event) => this.chooseStop(event));
     // The rest of a glide counts in pixels. After a zoom it would lead right across the city.
     this.map.on('zoomstart zoom', () => this.shownTrikes.forEach(({ picture }) => endGlide(picture)));
-    const size = new ResizeObserver(() => this.resized.update((count) => count + 1));
+    const size = new ResizeObserver(() => this.fitDue.update((count) => count + 1));
     size.observe(this.host);
     inject(DestroyRef).onDestroy(() => {
       size.disconnect();
@@ -71,13 +97,15 @@ export class CityMap {
     // They run in this order, and the names come last: they need the view and the dots.
     afterRenderEffect(() => this.keepCityInView());
     afterRenderEffect(() => this.drawStops());
+    afterRenderEffect(() => this.drawTrip());
     afterRenderEffect(() => this.drawTrikes());
     afterRenderEffect(() => this.arrangeNames());
   }
 
-  /** The whole city stays in view, whatever the size of the map, until the visitor moves it (LOOK-5). */
+  /** From the opening of a page on the whole city stays in view, whatever the size of the map, until the visitor moves it (LOOK-5). */
   private keepCityInView(): void {
-    this.resized();
+    this.page();
+    this.fitDue();
     this.map.invalidateSize();
     if (!untracked(this.movedByVisitor)) {
       const height = this.host.clientHeight;
@@ -96,8 +124,21 @@ export class CityMap {
 
   private drawStops(): void {
     this.stopLayer.clearLayers();
-    for (const { place, dot } of this.stopMarkers()) {
-      marker(place, dot, DOT).addTo(this.stopLayer);
+    for (const { place, dot, size, chosen } of this.stopMarkers()) {
+      // The two stops of the trip lie over everything else, also over the trikes.
+      marker(place, dot, size).setZIndexOffset(chosen ? 2000 : 0).addTo(this.stopLayer);
+    }
+  }
+
+  /** The line of the trip, once there is a price (LOOK-8). */
+  private drawTrip(): void {
+    this.tripLayer.clearLayers();
+    const line = this.page()?.trip?.line() ?? [];
+    if (line.length) {
+      const way = L.polyline(line.map(toLatLng), { interactive: false, weight: 5, className: 'stroke-trip' });
+      const element = way.addTo(this.tripLayer).getElement()!;
+      element.setAttribute('role', 'img');
+      element.setAttribute('aria-label', 'Trip');
     }
   }
 
@@ -157,22 +198,45 @@ export class CityMap {
   /** Puts each name where it covers nothing, and hides it where there is no such place (LOOK-7). */
   private arrangeNames(): void {
     this.viewChanged();
-    const dots = this.stopMarkers().map(({ place, label }) => {
+    const dots = this.stopMarkers().map(({ place, label, size }) => {
       const { x, y } = this.map.latLngToContainerPoint(place);
-      return { label, x, y, width: label.offsetWidth, height: label.offsetHeight };
+      return { label, size, x, y, width: label.offsetWidth, height: label.offsetHeight };
     });
     const signs = [this.map.zoomControl.getContainer()!, this.map.attributionControl.getContainer()!, this.sign().nativeElement];
     const boxes = placeNames(dots, signs.map((sign) => this.boxOf(sign)), this.boxOf(this.host));
 
-    dots.forEach(({ label, x, y }, index) => {
+    dots.forEach(({ label, size, x, y }, index) => {
       const box = boxes[index];
       label.classList.toggle('invisible', !box);
       if (box) {
         // Seen from the upper left corner of the dot.
-        label.style.left = `${box.left - x + DOT / 2}px`;
-        label.style.top = `${box.top - y + DOT / 2}px`;
+        label.style.left = `${box.left - x + size / 2}px`;
+        label.style.top = `${box.top - y + size / 2}px`;
       }
     });
+  }
+
+  /** Tells the page which stop a click has chosen. A double click counts once (LOOK-8). */
+  private chooseStop({ containerPoint, originalEvent: { timeStamp: time } }: L.LeafletMouseEvent): void {
+    const stop = this.stopAt(containerPoint);
+    const again = stop === this.lastClick.stop && time - this.lastClick.time < DOUBLE_CLICK;
+    this.lastClick = { stop, time };
+    if (stop && !again) {
+      this.page()?.trip?.choose(stop);
+    }
+  }
+
+  /** The stop whose name is at this point of the map, otherwise the nearest one within reach. */
+  private stopAt(point: L.Point): string | undefined {
+    const stops = this.stopMarkers().map(({ id, label, place }) =>
+      ({ id, label, away: this.map.latLngToContainerPoint(place).distanceTo(point) }));
+    const named = stops.find(({ label }) => {
+      const { left, top, right, bottom } = this.boxOf(label);
+      return !label.classList.contains('invisible')
+        && point.x >= left && point.x < right && point.y >= top && point.y < bottom;
+    });
+    const [nearest] = stops.filter(({ away }) => away <= REACH).sort((a, b) => a.away - b.away);
+    return (named ?? nearest)?.id;
   }
 
   /** The place of an element on the map, in pixels from the map's upper left corner. */

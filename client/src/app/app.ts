@@ -1,14 +1,15 @@
 import { afterEveryRender, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { CityData } from './map/city-data';
 import { CityMap } from './map/city-map';
+import { MapView } from './map/map-view';
 import { ChangedPerson } from './sign-in/changed-person';
 import { Session } from './sign-in/session';
-import { StartPage } from './start/start-page';
 
 /** The frame of all pages: the panel changes, the map stays. */
 @Component({
   selector: 'app-root',
-  imports: [ChangedPerson, CityMap, StartPage],
+  imports: [ChangedPerson, CityMap, RouterOutlet],
   templateUrl: './app.html',
 })
 export class App {
@@ -17,6 +18,8 @@ export class App {
   protected readonly session = inject(Session);
   protected readonly stops = computed(() => (this.city.stops.hasValue() ? this.city.stops.value() : []));
   protected readonly trikes = this.city.lastTrikes;
+  /** What the open page wants to have on the map. */
+  protected readonly page = inject(MapView).page;
   /** What in the panel has the focus, or had it last. */
   protected focused: EventTarget | null = null;
 
