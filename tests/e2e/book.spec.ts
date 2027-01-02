@@ -31,6 +31,13 @@ const middle = async (locator: Locator): Promise<Place> => {
 };
 const distance = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** How many of the twelve stops lie on the visible part of the map. */
+const stopsInView = async (page: Page) => {
+  const view = (await map(page).boundingBox())!;
+  const places = await Promise.all(STOPS.map((name) => middle(stop(page, name))));
+  return places.filter(({ x, y }) => x > view.x && x < view.x + view.width && y > view.y && y < view.y + view.height).length;
+};
+
 /** What the two lists say. */
 const chosen = (page: Page) => Promise.all([list(page, 'Pickup'), list(page, 'Drop-off')].map((field) =>
   field.evaluate((element: HTMLSelectElement) => element.selectedOptions[0].text)));
@@ -140,6 +147,23 @@ test('M3b-4, LOOK-8 clicks on the map choose the stops in the lists, also on a n
   expect(await chosen(page)).toEqual([NORTH, SOUTH]);
 });
 
+test('LOOK-8 the pickup is a filled dot and the drop-off a filled square, on the map and beside the lists', async ({ page }) => {
+  await signIn(page, '/book');
+  await list(page, 'Pickup').selectOption(NORTH);
+  await list(page, 'Drop-off').selectOption(SOUTH);
+  const look = (sign: Locator) => sign.evaluate((element) => {
+    const { borderRadius, backgroundColor } = getComputedStyle(element);
+    return { borderRadius, backgroundColor };
+  });
+
+  for (const [label, name, borderRadius] of [['Pickup', NORTH, '50%'], ['Drop-off', SOUTH, '0px']]) {
+    const sign = await look(onTheMap(page, `${label}: ${name}`));
+    // A colour that lets nothing through begins with "rgb(", any other one with "rgba(".
+    expect(sign).toEqual({ borderRadius, backgroundColor: expect.stringMatching(/^rgb\(/) });
+    expect(await look(panel(page).getByText(label, { exact: true }).locator('[aria-hidden]'))).toEqual(sign);
+  }
+});
+
 test('LOOK-8 a name that has no room on the map gets it once its stop is chosen', async ({ page }) => {
   // Two invented stops, at the west and the east edge of the city. Beside the panel the map is so narrow that
   // their names have room only towards the middle, and there is room for one of them.
@@ -166,21 +190,80 @@ test('LOOK-8 a name that has no room on the map gets it once its stop is chosen'
   await expect(text(west)).toBeHidden();
 });
 
+test('LOOK-5 the map keeps its size while a new price is on its way', async ({ page }) => {
+  await signIn(page, '/book');
+  await list(page, 'Pickup').selectOption(NORTH);
+  await list(page, 'Drop-off').selectOption(SOUTH);
+  await expect(figure(page)).toHaveText(PRICE);
+  const before = await map(page).boundingBox();
+  let answer!: () => void;
+  const waiting = new Promise<void>((done) => { answer = done; });
+  await page.route('**/api/fares/estimate?*', async (route) => {
+    await waiting;
+    await route.continue();
+  });
+
+  await people(page, 4).check();
+
+  await expect(figure(page)).toHaveText('One moment');
+  expect(await map(page).boundingBox()).toEqual(before);
+  answer();
+  await expect(figure(page)).toHaveText(PRICE);
+  expect(await map(page).boundingBox()).toEqual(before);
+});
+
+test('LOOK-2 "Try again" stays where it is while the page asks again', async ({ page }) => {
+  let answer: (() => void) | undefined;
+  await page.route('**/api/fares/estimate?*', async (route) => {
+    await new Promise<void>((done) => { answer = done; });
+    await route.fulfill({ status: 500 });
+  });
+  // The browser logs the failures, and here they are wanted.
+  page.removeAllListeners('console');
+  await signIn(page, '/book');
+  await list(page, 'Pickup').selectOption(NORTH);
+  await list(page, 'Drop-off').selectOption(SOUTH);
+  await expect.poll(() => !!answer).toBe(true);
+  answer!();
+  await expect(figure(page)).toHaveText('No price right now');
+  const before = await button(page, 'Try again').boundingBox();
+
+  await button(page, 'Try again').click();
+
+  await expect(figure(page)).toHaveText('One moment');
+  expect(await button(page, 'Try again').boundingBox()).toEqual(before);
+});
+
 test('LOOK-5 the map returns to the whole city when another page opens', async ({ page }) => {
   await page.goto('/');
   await expect(onTheMap(page, NORTH)).toBeVisible();
-  const stopsInView = async () => {
-    const view = (await map(page).boundingBox())!;
-    const places = await Promise.all(STOPS.map((name) => middle(stop(page, name))));
-    return places.filter(({ x, y }) => x > view.x && x < view.x + view.width && y > view.y && y < view.y + view.height).length;
-  };
-  await map(page).getByRole('button', { name: 'Zoom in' }).click();
-  await expect.poll(stopsInView).toBeLessThan(12);
+  for (const [name, next] of [['Sign in as passenger', 'Where to?'], ['Sign out', 'Book a tricycle in Dagupan']]) {
+    await map(page).getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(() => stopsInView(page)).toBeLessThan(12);
 
-  await button(page, 'Sign in as passenger').click();
+    await button(page, name).click();
+
+    await expect(heading(page)).toHaveText(next);
+    await expect.poll(() => stopsInView(page)).toBe(12);
+  }
+});
+
+test('LOOK-5 the map returns to the whole city also when a page opens while it still zooms', async ({ page }) => {
+  await signIn(page, '/');
+  await page.goto('/');
+  await expect(onTheMap(page, NORTH)).toBeVisible();
+  const next = await button(page, 'Choose a trip').elementHandle();
+
+  await map(page).getByRole('button', { name: 'Zoom in' }).evaluate((zoomIn: HTMLElement, next) => {
+    zoomIn.click();
+    // The zoom starts in the next frame and takes 250 ms.
+    requestAnimationFrame(() => (next as HTMLElement).click());
+  }, next);
 
   await expect(heading(page)).toHaveText('Where to?');
-  await expect.poll(stopsInView).toBe(12);
+  // A new view takes at most 300 ms (LOOK-6).
+  await page.waitForTimeout(500);
+  expect(await stopsInView(page)).toBe(12);
 });
 
 test('LOOK-2 a second tap right after signing in reaches no field of the form', async ({ page }) => {

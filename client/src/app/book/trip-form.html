@@ -1,6 +1,6 @@
 <h1 tabindex="-1" class="text-2xl font-semibold outline-none">Where to?</h1>
 
-<!-- As high as the price, so that the fields below never move. -->
+<!-- Always as high as the price, so that the price does not push the fields down. -->
 <p role="status" class="flex min-h-12 items-center">
   @if (!complete()) {
     Choose pickup and drop-off, in the lists or on the map
@@ -52,25 +52,28 @@
   </div>
 </div>
 
-@if (estimate.hasValue()) {
-  @let price = estimate.value().price;
-  <div class="flex flex-col gap-1 text-sm">
-    <ul aria-label="Price parts" class="flex flex-col gap-1">
-      <li class="flex justify-between gap-4">
-        <span>First 2 km, {{ people() }} {{ people() === 1 ? 'person' : 'people' }}</span>&ngsp;<span>PHP {{ price.first }}</span>
-      </li>
-      @if (price.extraKilometres) {
+@if (estimate.hasValue() || (estimate.isLoading() && !estimate.error())) {
+  <!-- As high as four lines, also while the price is on its way, or the map would jump on a phone. After a failure "Try again" keeps this place. -->
+  <div class="flex min-h-23 flex-col gap-1 text-sm">
+    @if (estimate.hasValue()) {
+      @let price = estimate.value().price;
+      <ul aria-label="Price parts" class="flex flex-col gap-1">
         <li class="flex justify-between gap-4">
-          <span>{{ price.extraKilometres }} extra km</span>&ngsp;<span>PHP {{ price.extra }}</span>
+          <span>First 2 km, {{ people() }} {{ people() === 1 ? 'person' : 'people' }}</span>&ngsp;<span>PHP {{ price.first }}</span>
         </li>
-      }
-      @if (price.nightPercent) {
-        <li class="flex justify-between gap-4">
-          <span>Dagupan time {{ estimate.value().cityTime }}, night rate +{{ price.nightPercent }}%</span>&ngsp;<span>PHP {{ price.night }}</span>
-        </li>
-      }
-    </ul>
-    <p class="text-quiet">Length of the trip: {{ estimate.value().metres | number }} m</p>
+        @if (price.extraKilometres) {
+          <li class="flex justify-between gap-4">
+            <span>{{ price.extraKilometres }} extra km</span>&ngsp;<span>PHP {{ price.extra }}</span>
+          </li>
+        }
+        @if (price.nightPercent) {
+          <li class="flex justify-between gap-4">
+            <span>Dagupan time {{ estimate.value().cityTime }}, night rate +{{ price.nightPercent }}%</span>&ngsp;<span>PHP {{ price.night }}</span>
+          </li>
+        }
+      </ul>
+      <p class="text-quiet">Length of the trip: {{ estimate.value().metres | number }} m</p>
+    }
   </div>
 }
 

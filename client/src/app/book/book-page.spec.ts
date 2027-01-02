@@ -26,6 +26,8 @@ describe('Booking page', () => {
     price: { first: 41, extraKilometres: 0, extra: 0, nightPercent: 10, night: 5, total: 47 },
     cityTime: '22:40',
   };
+  /** On the map about 15 px east of Middle. So some clicks are within reach of both. */
+  const beside = { id: 'beside', name: 'Beside', point: { latitude: 16.05, longitude: 120.339 } };
   const failure = { status: 503, statusText: 'Service Unavailable' };
   const empty = { status: 204, statusText: 'No Content' };
   const nothingChosen = 'Choose pickup and drop-off, in the lists or on the map';
@@ -34,6 +36,8 @@ describe('Booking page', () => {
   let api: HttpTestingController;
   /** The time of the last click on the map, in milliseconds. */
   let clickedAt: number;
+  /** Tells the map that it has another size. */
+  let resize: () => void;
 
   const page = () => fixture.nativeElement as HTMLElement;
   const panel = () => page().querySelector('main')!;
@@ -107,14 +111,14 @@ describe('Booking page', () => {
   };
 
   /** Opens an address in a browser in which this person is signed in. */
-  const open = async (address: string, person: Person | null) => {
+  const open = async (address: string, person: Person | null, city = stops) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideHttpClientTesting(), provideRouter(routes)] });
     api = TestBed.inject(HttpTestingController);
     await TestBed.inject(Router).navigateByUrl(address);
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    api.expectOne('/api/stops').flush(stops);
+    api.expectOne('/api/stops').flush(city);
     // One answer can lead to the next question: without a passenger the start page opens and asks for the version.
     while (!fixture.isStable()) {
       answerOthers(person);
@@ -123,7 +127,11 @@ describe('Booking page', () => {
   };
 
   beforeEach(() => {
-    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
     // Without a size the map would put all stops on one point.
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400);
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
@@ -328,12 +336,61 @@ describe('Booking page', () => {
       expect(chosen()).toEqual(['South', 'Choose a stop']);
     });
 
+    it('LOOK-8 a double click counts once, also when the map changes its height in between', () => {
+      const top = (name: string) => new DOMMatrix(onTheMap(name)!.parentElement!.style.transform).m42;
+      const changeHeight = (height: number) => {
+        vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(height);
+        resize();
+        fixture.detectChanges();
+      };
+      click('North');
+      const place = top('Middle');
+
+      // On a phone the second stop makes the panel higher and so the map lower. Then another stop lies under the finger.
+      click('Middle');
+      changeHeight(350);
+      expect(Math.abs(top('South') - place)).toBeLessThan(5);
+      click('South', { after: 200 });
+      expect(chosen()).toEqual(['North', 'Middle']);
+
+      // The third click leads the other way.
+      click('South');
+      changeHeight(600);
+      expect(Math.abs(top('Middle') - place)).toBeLessThan(5);
+      click('Middle', { after: 200 });
+      expect(chosen()).toEqual(['South', 'Choose a stop']);
+    });
+
+    it('LOOK-8 two clicks are a double click when they are less than 500 ms and at most 22 px apart', async () => {
+      await open('/book', ana, [...stops, beside]);
+
+      click('Middle');
+      click('Pickup: Middle', { right: 22, after: 499 });
+      expect(chosen()).toEqual(['Middle', 'Choose a stop']);
+      click('Pickup: Middle', { right: 22, after: 500 });
+      expect(chosen()).toEqual(['Middle', 'Beside']);
+
+      click('Pickup: Middle');
+      expect(chosen()).toEqual(['Middle', 'Choose a stop']);
+      click('Pickup: Middle', { right: 23, after: 100 });
+      expect(chosen()).toEqual(['Middle', 'Beside']);
+    });
+
     it('LOOK-8 a click counts for a stop up to 22 px away, and elsewhere it does nothing', () => {
       click('North', { right: 23 });
       expect(chosen()).toEqual(['Choose a stop', 'Choose a stop']);
 
       click('North', { right: 22 });
       expect(chosen()).toEqual(['North', 'Choose a stop']);
+    });
+
+    it('LOOK-8 where two stops are close together, the nearer one counts', async () => {
+      await open('/book', ana, [...stops, beside]);
+
+      click('Beside', { right: -3 });
+      click('Middle', { right: 3 });
+
+      expect(chosen()).toEqual(['Beside', 'Middle']);
     });
 
     it('LOOK-8 both signs lie over the other stops and the trikes', async () => {

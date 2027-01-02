@@ -17,7 +17,7 @@ const SPACE = 40;
 /** A click counts for a stop up to so many pixels away (docs/spec.md, section 2). */
 const REACH = 22;
 
-/** Two clicks on the same stop within so many milliseconds are a double click. */
+/** Two clicks at the same place within so many milliseconds are a double click. */
 const DOUBLE_CLICK = 500;
 
 /** Leaflet's marker lies on the point of the trike, and the picture in it may stand beside. */
@@ -52,7 +52,7 @@ export class CityMap {
   private readonly tripLayer = L.layerGroup().addTo(this.map);
   private readonly shownTrikes = new Map<string, ShownTrike>();
   private lastAnswer: Trike[] = [];
-  private lastClick: { stop?: string; time: number } = { time: 0 };
+  private lastClick?: { point: L.Point; time: number };
   private readonly stopMarkers = computed(() => {
     const trip = this.page()?.trip;
     const [pickup, dropOff] = [trip?.pickup(), trip?.dropOff()];
@@ -217,10 +217,12 @@ export class CityMap {
   }
 
   /** Tells the page which stop a click has chosen. A double click counts once (LOOK-8). */
-  private chooseStop({ containerPoint, originalEvent: { timeStamp: time } }: L.LeafletMouseEvent): void {
-    const stop = this.stopAt(containerPoint);
-    const again = stop === this.lastClick.stop && time - this.lastClick.time < DOUBLE_CLICK;
-    this.lastClick = { stop, time };
+  private chooseStop({ containerPoint: point, originalEvent: { timeStamp: time } }: L.LeafletMouseEvent): void {
+    // Not "the same stop": on a phone the first click can change the height of panel and map.
+    const last = this.lastClick;
+    const again = last && time - last.time < DOUBLE_CLICK && point.distanceTo(last.point) <= REACH;
+    this.lastClick = { point, time };
+    const stop = this.stopAt(point);
     if (stop && !again) {
       this.page()?.trip?.choose(stop);
     }

@@ -43,7 +43,7 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Read now, so that a fault in the tariff or missing time zone data shows at the start and not with the first price.
+// Read now, so that a missing file or missing time zone data shows at the start and not with the first price.
 app.Services.GetRequiredService<Tariff>();
 
 // The database is brought up to date and has its trikes before the loop starts and the first request is answered.
