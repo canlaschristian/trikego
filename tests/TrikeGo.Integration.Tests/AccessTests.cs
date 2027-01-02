@@ -14,7 +14,7 @@ namespace TrikeGo.Integration.Tests;
 public sealed partial class AccessTests(PostGisServer database) : IAsyncLifetime
 {
     /// <summary>The last finished entry of docs/milestones.md. The rows of later ones need no route yet.</summary>
-    private const string LastFinishedEntry = "M3a";
+    private const string LastFinishedEntry = "M3b";
 
     /// <summary>The routes that answer what no other route answers. The rows below stand for them.</summary>
     private static readonly string[] Fallbacks = ["/api/{**path}", "/hubs/{**path}", "/{**path:file}", "/{*path:nonfile}"];

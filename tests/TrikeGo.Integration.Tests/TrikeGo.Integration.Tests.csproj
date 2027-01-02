@@ -17,6 +17,8 @@
   <ItemGroup>
     <Compile Include="..\TrikeGo.Domain.Tests\Repository.cs" Link="Repository.cs" />
     <None Update="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The small city has the real tariff -->
+    <None Include="..\..\data\tariff.json" Link="TestData\tariff.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

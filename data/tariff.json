@@ -1,0 +1,11 @@
+{
+  "source": "Dagupan City, Ordinance 2355-2025, page 3, \"Special Hire\": https://sp.dagupan.gov.ph/wp-content/uploads/2026/01/O2355-2025.pdf#page=3. Amounts in pesos, for the whole ride.",
+  "date": "2026-12-31",
+  "licence": "None needed: the text of a law has no copyright in the Philippines (Republic Act 8293, section 175).",
+  "firstTwoKilometresByPeople": { "1": 30, "2": 50, "3": 60, "4": 80 },
+  "extraKilometre": 10,
+  "nightFrom": "21:00",
+  "nightTo": "05:00",
+  "nightPercent": 10,
+  "timeZone": "Asia/Manila"
+}

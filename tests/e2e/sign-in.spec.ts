@@ -53,14 +53,16 @@ test('M3a-4, ACCESS-4 one click signs in, and the page says so when driver1 sign
 
   await button(page, 'Sign in as passenger').click();
 
+  await expect(page).toHaveURL('/book');
+  await expect(heading(page)).toHaveText('Where to?');
   await expect(panel(page)).toContainText('Signed in as Ana S.');
   // The pressed button is gone, so the keyboard goes on from the heading.
   await expect(heading(page)).toBeFocused();
-  await checkButton(page, 'Sign out');
+  await expect(button(page, 'Sign out')).toBeVisible();
   expect(await page.evaluate(() => document.cookie)).toBe('');
   await page.reload();
   await expect(panel(page)).toContainText('Signed in as Ana S.');
-  await checkButton(page, 'Sign out');
+  await expect(button(page, 'Sign out')).toBeVisible();
 
   // As another tab would do it. The README publishes the password.
   const login = await context.request.post('/api/auth/login', { data: { userName: 'driver1', password: 'Trike-demo-1' } });
@@ -74,6 +76,7 @@ test('M3a-4, ACCESS-4 one click signs in, and the page says so when driver1 sign
   await expect(heading(page)).toHaveText('Book a tricycle in Dagupan');
   await expect(panel(page)).toContainText('Signed in as Edgar P.');
   await expect(heading(page)).toBeFocused();
+  await checkButton(page, 'Sign out');
 
   await button(page, 'Sign out').click();
 
